@@ -36,7 +36,7 @@ La ISO si trova nella cartella `e406-build`. Per rigenerarla, prima rinomina o r
 1. Scrivi il file `.iso` sulla chiavetta.
 2. Avvia l'Asus dalla chiavetta e prova la sessione live: Wi-Fi, audio, luminosità, video. `vainfo` mostra se l'accelerazione video è disponibile.
 3. Fai il backup dei tuoi dati.
-4. Solo se la prova è andata bene, installa. **L'installazione può cancellare la eMMC.**
+4. Solo se la prova è andata bene, collega il Wi-Fi e scegli **Installa sul computer** dal menu col tasto destro. **L'installazione può cancellare la eMMC.**
 5. Dopo l'installazione, aggiungi `noatime` alle opzioni della partizione principale in `/etc/fstab`.
 
 ## Comandi
@@ -45,7 +45,7 @@ La ISO si trova nella cartella `e406-build`. Per rigenerarla, prima rinomina o r
 |---|---|
 | Super + H | Guida rapida (si apre anche a ogni avvio) |
 | Super + Invio | Terminale |
-| Super + D | Lanciatore |
+| Super + D | Lanciatore (anche dal pulsante Applicazioni) |
 | Super + B | Firefox |
 | Super + L | Blocca lo schermo |
 | Tasto destro sul desktop | Menu (Discord web, rete, audio, spegnimento) |

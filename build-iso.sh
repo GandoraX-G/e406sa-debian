@@ -33,12 +33,13 @@ firmware-intel-sound firmware-sof-signed intel-microcode
 libgl1-mesa-dri mesa-va-drivers i965-va-driver vainfo
 network-manager wpasupplicant wireless-regdb bluez
 pipewire-audio wireplumber rtkit pavucontrol
-labwc xwayland waybar fuzzel foot swaybg mako-notifier
+labwc xwayland waybar wofi foot swaybg mako-notifier
 swaylock brightnessctl grim slurp wlr-randr
 xdg-utils xdg-desktop-portal-wlr xdg-desktop-portal-gtk
 thunar gvfs udisks2 nano ca-certificates yad
 elementary-xfce-icon-theme fonts-font-awesome
 gsettings-desktop-schemas dconf-gsettings-backend libglib2.0-bin
+calamares calamares-settings-debian qt6-wayland
 fonts-dejavu fonts-noto-color-emoji adwaita-icon-theme
 firefox-esr firefox-esr-l10n-it libavcodec61 webext-ublock-origin-firefox
 EOF
@@ -88,7 +89,8 @@ SCORCIATOIE (Super = tasto Windows)
 COME SI USA
   - Tasto destro sul desktop: menu con programmi, Discord,
     rete, audio, riavvio e spegnimento.
-  - "Start", in basso a sinistra: cerca un programma.
+  - "Applicazioni", in basso a sinistra: cerca un programma.
+  - Per installare: menu > Installa sul computer.
   - Barra in basso: finestre aperte, rete, volume,
     batteria e ora.
   - Wi-Fi: menu > Rete > Activate a connection.
@@ -108,6 +110,16 @@ exec yad --text-info --title="Guida rapida" --filename=/usr/local/share/e406-gui
     --width=620 --height=520 --center --fontname="DejaVu Sans Mono 11" --button="Chiudi:0"
 EOF
 chmod 755 $INC/usr/local/bin/e406-guida
+
+# Installer grafico, solo dalla sessione live
+cat > $INC/usr/local/bin/e406-installa <<'EOF'
+#!/bin/sh
+if [ ! -d /run/live/medium ]; then
+    exec yad --info --title="Installazione" --text="L'installazione si avvia solo dalla sessione live." --button="Chiudi:0"
+fi
+exec sudo -E calamares
+EOF
+chmod 755 $INC/usr/local/bin/e406-installa
 
 # Avvio grafico dal primo terminale, senza display manager
 cat > $INC/etc/profile.d/zz-labwc.sh <<'EOF'
@@ -136,7 +148,7 @@ cat > $L/rc.xml <<'EOF'
     <default />
     <keybind key="W-h"><action name="Execute" command="e406-guida" /></keybind>
     <keybind key="W-Return"><action name="Execute" command="foot" /></keybind>
-    <keybind key="W-d"><action name="Execute" command="fuzzel" /></keybind>
+    <keybind key="W-d"><action name="Execute" command="wofi --show drun --allow-images" /></keybind>
     <keybind key="W-b"><action name="Execute" command="firefox-esr" /></keybind>
     <keybind key="W-l"><action name="Execute" command="swaylock -c 000000" /></keybind>
     <keybind key="XF86AudioRaiseVolume"><action name="Execute" command="wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+" /></keybind>
@@ -158,6 +170,8 @@ cat > $L/menu.xml <<'EOF'
     <item label="Terminale" icon="utilities-terminal"><action name="Execute" command="foot" /></item>
     <item label="Rete" icon="network-wireless"><action name="Execute" command="foot nmtui" /></item>
     <item label="Audio" icon="audio-volume-high"><action name="Execute" command="pavucontrol" /></item>
+    <separator />
+    <item label="Installa sul computer" icon="system-software-install"><action name="Execute" command="e406-installa" /></item>
     <separator />
     <item label="Esci" icon="system-log-out"><action name="Exit" /></item>
     <item label="Riavvia" icon="system-reboot"><action name="Execute" command="systemctl reboot" /></item>
@@ -184,25 +198,8 @@ menu.items.active.text.color: #ffffff
 menu.separator.color: #4a4f58
 EOF
 
-# Lanciatore e notifiche scuri
-mkdir -p $INC/etc/skel/.config/{fuzzel,mako,gtk-3.0}
-cat > $INC/etc/skel/.config/fuzzel/fuzzel.ini <<'EOF'
-[main]
-font=DejaVu Sans:size=11
-icon-theme=elementary-xfce-dark
-[colors]
-background=2b2e34ff
-text=e6e6e6ff
-input=ffffffff
-prompt=e6e6e6ff
-match=6cb6ffff
-selection=1f4e79ff
-selection-text=ffffffff
-border=4a4f58ff
-[border]
-width=2
-radius=0
-EOF
+# Lanciatore e notifiche scuri (wofi segue il tema GTK scuro)
+mkdir -p $INC/etc/skel/.config/{mako,gtk-3.0}
 printf 'background-color=#2b2e34\ntext-color=#e6e6e6\nborder-color=#4a4f58\nborder-size=2\ndefault-timeout=5000\n' > $INC/etc/skel/.config/mako/config
 printf '[Settings]\ngtk-application-prefer-dark-theme=1\ngtk-icon-theme-name=elementary-xfce-dark\n' > $INC/etc/skel/.config/gtk-3.0/settings.ini
 
@@ -214,7 +211,7 @@ cat > $W/config <<'EOF'
   "height": 32,
   "modules-left": ["custom/start", "custom/firefox", "custom/files", "custom/terminal", "wlr/taskbar"],
   "modules-right": ["tray", "network", "wireplumber", "battery", "clock"],
-  "custom/start": { "format": "  Start", "on-click": "fuzzel", "tooltip": false },
+  "custom/start": { "format": "  Applicazioni", "on-click": "wofi --show drun --allow-images", "tooltip": false },
   "custom/firefox": { "format": "", "on-click": "firefox-esr", "tooltip-format": "Firefox" },
   "custom/files": { "format": "", "on-click": "thunar", "tooltip-format": "File" },
   "custom/terminal": { "format": "", "on-click": "foot", "tooltip-format": "Terminale" },
