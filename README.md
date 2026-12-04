@@ -4,6 +4,10 @@ Script che genera una ISO Debian 13 "trixie" per Asus E406SA (Celeron N3060, 4 G
 
 > **Stato: prima versione non testata.** La sintassi dello script e i file XML/JSON generati sono stati controllati. La ISO non è mai stata generata né avviata e i nomi dei pacchetti non sono stati verificati.
 
+## Scaricare la ISO
+
+Le ISO pubblicate sono nella pagina [Releases](https://github.com/GandoraX-G/e406sa-debian/releases). Sono pre-release non ancora provate sul portatile.
+
 ## Generare la ISO con GitHub Actions (senza PC Debian)
 
 1. Apri la scheda **Actions** del repository e scegli **Genera ISO**.
