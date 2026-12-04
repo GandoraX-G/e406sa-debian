@@ -36,7 +36,7 @@ pipewire-audio wireplumber rtkit pavucontrol
 labwc xwayland waybar fuzzel foot swaybg mako-notifier
 swaylock brightnessctl grim slurp wlr-randr
 xdg-utils xdg-desktop-portal-wlr xdg-desktop-portal-gtk
-thunar gvfs udisks2 nano ca-certificates
+thunar gvfs udisks2 nano ca-certificates yad
 fonts-dejavu fonts-noto-color-emoji adwaita-icon-theme
 firefox-esr firefox-esr-l10n-it libavcodec61 webext-ublock-origin-firefox
 EOF
@@ -69,6 +69,44 @@ cat > $INC/etc/firefox-esr/policies/policies.json <<'EOF'
 }
 EOF
 
+# Finestra di benvenuto con scorciatoie e mini tutorial
+mkdir -p $INC/usr/local/{bin,share}
+cat > $INC/usr/local/share/e406-guida.txt <<'EOF'
+BENVENUTO!
+
+SCORCIATOIE (Super = tasto Windows)
+  Super + H        Questa guida
+  Super + D        Cerca e apri un programma
+  Super + B        Firefox
+  Super + Invio    Terminale
+  Super + L        Blocca lo schermo
+  Alt + Tab        Passa da una finestra all'altra
+  Alt + F4         Chiudi la finestra
+
+COME SI USA
+  - Tasto destro sul desktop: menu con programmi, Discord,
+    rete, audio, riavvio e spegnimento.
+  - "Start", in basso a sinistra: cerca un programma.
+  - Barra in basso: finestre aperte, rete, volume,
+    batteria e ora.
+  - Wi-Fi: menu > Rete > Activate a connection.
+  - File: menu > File.
+
+PER NON RALLENTARE IL PC
+  - Tieni aperte poche schede (2 o 3).
+  - Chiudi il browser prima di giocare.
+  - Per i video scegli al massimo 720p.
+
+AGGIORNARE IL SISTEMA (dal terminale, dopo l'installazione)
+  sudo apt update && sudo apt upgrade
+EOF
+cat > $INC/usr/local/bin/e406-guida <<'EOF'
+#!/bin/sh
+exec yad --text-info --title="Guida rapida" --filename=/usr/local/share/e406-guida.txt \
+    --width=620 --height=520 --center --fontname="DejaVu Sans Mono 11" --button="Chiudi:0"
+EOF
+chmod 755 $INC/usr/local/bin/e406-guida
+
 # Avvio grafico dal primo terminale, senza display manager
 cat > $INC/etc/profile.d/zz-labwc.sh <<'EOF'
 if [ -z "${WAYLAND_DISPLAY:-}" ] && [ "$(tty)" = "/dev/tty1" ]; then
@@ -83,6 +121,7 @@ swaybg -c '#008080' &
 waybar &
 mako &
 lxpolkit &
+e406-guida &
 EOF
 cat > $L/rc.xml <<'EOF'
 <?xml version="1.0"?>
@@ -91,6 +130,7 @@ cat > $L/rc.xml <<'EOF'
   <theme><cornerRadius>0</cornerRadius></theme>
   <keyboard>
     <default />
+    <keybind key="W-h"><action name="Execute" command="e406-guida" /></keybind>
     <keybind key="W-Return"><action name="Execute" command="foot" /></keybind>
     <keybind key="W-d"><action name="Execute" command="fuzzel" /></keybind>
     <keybind key="W-b"><action name="Execute" command="firefox-esr" /></keybind>
@@ -107,6 +147,7 @@ cat > $L/menu.xml <<'EOF'
 <?xml version="1.0"?>
 <openbox_menu>
   <menu id="root-menu" label="Menu">
+    <item label="Guida e scorciatoie"><action name="Execute" command="e406-guida" /></item>
     <item label="Firefox"><action name="Execute" command="firefox-esr" /></item>
     <item label="Discord"><action name="Execute" command="firefox-esr https://discord.com/app" /></item>
     <item label="File"><action name="Execute" command="thunar" /></item>

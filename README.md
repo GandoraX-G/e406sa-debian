@@ -39,6 +39,7 @@ La ISO si trova nella cartella `e406-build`. Per rigenerarla, prima rinomina o r
 
 | Tasti | Azione |
 |---|---|
+| Super + H | Guida rapida (si apre anche a ogni avvio) |
 | Super + Invio | Terminale |
 | Super + D | Lanciatore |
 | Super + B | Firefox |
