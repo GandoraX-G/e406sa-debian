@@ -1,0 +1,51 @@
+name: Genera ISO
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [build-iso.sh, .github/workflows/build-iso.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  iso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    container:
+      image: debian:trixie
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Installa live-build
+        run: |
+          apt-get update
+          apt-get install -y live-build ca-certificates
+
+      - name: Genera la ISO
+        shell: bash
+        run: |
+          ./build-iso.sh 2>&1 | tee build.log
+          cd e406-build
+          ls -lh ./*.iso
+          sha256sum ./*.iso > SHA256SUMS
+
+      - name: Carica la ISO
+        uses: actions/upload-artifact@v6
+        with:
+          name: e406sa-iso
+          path: |
+            e406-build/*.iso
+            e406-build/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+      - name: Carica il log
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: build-log
+          path: build.log
