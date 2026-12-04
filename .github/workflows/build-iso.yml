@@ -68,7 +68,11 @@ jobs:
         run: |
           mv ./*.iso "e406sa-debian-$GITHUB_REF_NAME.iso"
           sha256sum ./*.iso > SHA256SUMS
-          gh release create "$GITHUB_REF_NAME" ./*.iso SHA256SUMS \
-            --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
-            --title "E406SA Debian $GITHUB_REF_NAME" \
-            --notes "ISO Debian 13 per Asus E406SA: labwc, tema scuro, guida rapida. Versione non ancora provata sul portatile: avvia prima la sessione live e fai un backup prima di installare."
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" ./*.iso SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$GITHUB_REF_NAME" ./*.iso SHA256SUMS \
+              --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
+              --title "E406SA Debian $GITHUB_REF_NAME" \
+              --notes "ISO Debian 13 per Asus E406SA. Non ancora provata sul portatile: avvia prima la sessione live e fai un backup prima di installare."
+          fi
