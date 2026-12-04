@@ -37,6 +37,8 @@ labwc xwayland waybar fuzzel foot swaybg mako-notifier
 swaylock brightnessctl grim slurp wlr-randr
 xdg-utils xdg-desktop-portal-wlr xdg-desktop-portal-gtk
 thunar gvfs udisks2 nano ca-certificates yad
+elementary-xfce-icon-theme fonts-font-awesome
+gsettings-desktop-schemas dconf-gsettings-backend libglib2.0-bin
 fonts-dejavu fonts-noto-color-emoji adwaita-icon-theme
 firefox-esr firefox-esr-l10n-it libavcodec61 webext-ublock-origin-firefox
 EOF
@@ -115,9 +117,11 @@ fi
 EOF
 
 L=$INC/etc/skel/.config/labwc
-printf 'XKB_DEFAULT_LAYOUT=it\nMOZ_ENABLE_WAYLAND=1\n' > $L/environment
+printf 'XKB_DEFAULT_LAYOUT=it\nMOZ_ENABLE_WAYLAND=1\nGTK_THEME=Adwaita:dark\n' > $L/environment
 cat > $L/autostart <<'EOF'
-swaybg -c '#008080' &
+gsettings set org.gnome.desktop.interface color-scheme prefer-dark
+gsettings set org.gnome.desktop.interface icon-theme elementary-xfce-dark
+swaybg -c '#12343b' &
 waybar &
 mako &
 lxpolkit &
@@ -127,7 +131,7 @@ cat > $L/rc.xml <<'EOF'
 <?xml version="1.0"?>
 <labwc_config>
   <core><gap>0</gap></core>
-  <theme><cornerRadius>0</cornerRadius></theme>
+  <theme><cornerRadius>0</cornerRadius><icon>elementary-xfce-dark</icon></theme>
   <keyboard>
     <default />
     <keybind key="W-h"><action name="Execute" command="e406-guida" /></keybind>
@@ -147,57 +151,98 @@ cat > $L/menu.xml <<'EOF'
 <?xml version="1.0"?>
 <openbox_menu>
   <menu id="root-menu" label="Menu">
-    <item label="Guida e scorciatoie"><action name="Execute" command="e406-guida" /></item>
-    <item label="Firefox"><action name="Execute" command="firefox-esr" /></item>
-    <item label="Discord"><action name="Execute" command="firefox-esr https://discord.com/app" /></item>
-    <item label="File"><action name="Execute" command="thunar" /></item>
-    <item label="Terminale"><action name="Execute" command="foot" /></item>
-    <item label="Rete"><action name="Execute" command="foot nmtui" /></item>
-    <item label="Audio"><action name="Execute" command="pavucontrol" /></item>
+    <item label="Guida e scorciatoie" icon="help-browser"><action name="Execute" command="e406-guida" /></item>
+    <item label="Firefox" icon="firefox-esr"><action name="Execute" command="firefox-esr" /></item>
+    <item label="Discord" icon="internet-group-chat"><action name="Execute" command="firefox-esr https://discord.com/app" /></item>
+    <item label="File" icon="system-file-manager"><action name="Execute" command="thunar" /></item>
+    <item label="Terminale" icon="utilities-terminal"><action name="Execute" command="foot" /></item>
+    <item label="Rete" icon="network-wireless"><action name="Execute" command="foot nmtui" /></item>
+    <item label="Audio" icon="audio-volume-high"><action name="Execute" command="pavucontrol" /></item>
     <separator />
-    <item label="Esci"><action name="Exit" /></item>
-    <item label="Riavvia"><action name="Execute" command="systemctl reboot" /></item>
-    <item label="Spegni"><action name="Execute" command="systemctl poweroff" /></item>
+    <item label="Esci" icon="system-log-out"><action name="Exit" /></item>
+    <item label="Riavvia" icon="system-reboot"><action name="Execute" command="systemctl reboot" /></item>
+    <item label="Spegni" icon="system-shutdown"><action name="Execute" command="systemctl poweroff" /></item>
   </menu>
 </openbox_menu>
 EOF
 cat > $L/themerc-override <<'EOF'
 border.width: 2
-window.active.title.bg.color: #000080
+window.active.border.color: #4a4f58
+window.inactive.border.color: #33363d
+window.active.title.bg.color: #1f4e79
 window.active.label.text.color: #ffffff
-window.inactive.title.bg.color: #808080
-window.inactive.label.text.color: #c0c0c0
-menu.items.bg.color: #c0c0c0
-menu.items.text.color: #000000
-menu.items.active.bg.color: #000080
+window.inactive.title.bg.color: #2b2e34
+window.inactive.label.text.color: #9a9ea6
+window.active.button.unpressed.image.color: #ffffff
+window.inactive.button.unpressed.image.color: #9a9ea6
+menu.border.width: 1
+menu.border.color: #4a4f58
+menu.items.bg.color: #2b2e34
+menu.items.text.color: #e6e6e6
+menu.items.active.bg.color: #1f4e79
 menu.items.active.text.color: #ffffff
+menu.separator.color: #4a4f58
 EOF
+
+# Lanciatore e notifiche scuri
+mkdir -p $INC/etc/skel/.config/{fuzzel,mako,gtk-3.0}
+cat > $INC/etc/skel/.config/fuzzel/fuzzel.ini <<'EOF'
+[main]
+font=DejaVu Sans:size=11
+icon-theme=elementary-xfce-dark
+[colors]
+background=2b2e34ff
+text=e6e6e6ff
+input=ffffffff
+prompt=e6e6e6ff
+match=6cb6ffff
+selection=1f4e79ff
+selection-text=ffffffff
+border=4a4f58ff
+[border]
+width=2
+radius=0
+EOF
+printf 'background-color=#2b2e34\ntext-color=#e6e6e6\nborder-color=#4a4f58\nborder-size=2\ndefault-timeout=5000\n' > $INC/etc/skel/.config/mako/config
+printf '[Settings]\ngtk-application-prefer-dark-theme=1\ngtk-icon-theme-name=elementary-xfce-dark\n' > $INC/etc/skel/.config/gtk-3.0/settings.ini
 
 W=$INC/etc/skel/.config/waybar
 cat > $W/config <<'EOF'
 {
   "layer": "top",
   "position": "bottom",
-  "height": 28,
-  "modules-left": ["custom/start", "wlr/taskbar"],
+  "height": 32,
+  "modules-left": ["custom/start", "custom/firefox", "custom/files", "custom/terminal", "wlr/taskbar"],
   "modules-right": ["tray", "network", "wireplumber", "battery", "clock"],
-  "custom/start": { "format": "Start", "on-click": "fuzzel", "tooltip": false },
-  "wlr/taskbar": { "format": "{title:.20}", "on-click": "minimize-raise" },
-  "network": { "format-wifi": "WiFi {signalStrength}%", "format-disconnected": "No rete", "on-click": "foot nmtui" },
-  "wireplumber": { "format": "Vol {volume}%", "format-muted": "Muto", "on-click": "pavucontrol" },
-  "battery": { "format": "Bat {capacity}%" },
-  "clock": { "format": "{:%H:%M}" }
+  "custom/start": { "format": "  Start", "on-click": "fuzzel", "tooltip": false },
+  "custom/firefox": { "format": "", "on-click": "firefox-esr", "tooltip-format": "Firefox" },
+  "custom/files": { "format": "", "on-click": "thunar", "tooltip-format": "File" },
+  "custom/terminal": { "format": "", "on-click": "foot", "tooltip-format": "Terminale" },
+  "wlr/taskbar": { "format": "{icon} {title:.18}", "icon-theme": "elementary-xfce-dark", "icon-size": 16, "on-click": "minimize-raise" },
+  "network": { "format-wifi": "  {signalStrength}%", "format-ethernet": "", "format-disconnected": "  No rete", "on-click": "foot nmtui" },
+  "wireplumber": { "format": "  {volume}%", "format-muted": "  Muto", "on-click": "pavucontrol" },
+  "battery": { "format": "  {capacity}%" },
+  "clock": { "format": "  {:%H:%M}", "tooltip-format": "{:%d/%m/%Y}" }
 }
 EOF
 cat > $W/style.css <<'EOF'
-* { font-family: "DejaVu Sans"; font-size: 12px; border-radius: 0; min-height: 0; }
-window#waybar { background: #c0c0c0; color: #000000; border-top: 2px solid #ffffff; }
-#custom-start, #taskbar button { background: #c0c0c0; color: #000000; padding: 2px 8px; margin: 2px;
-  border: 2px solid; border-color: #ffffff #404040 #404040 #ffffff; }
-#taskbar button.active { border-color: #404040 #ffffff #ffffff #404040; }
+* { font-family: "DejaVu Sans", "Font Awesome 6 Free", "Font Awesome 5 Free", "FontAwesome"; font-size: 12px; border-radius: 0; min-height: 0; }
+window#waybar { background: #2b2e34; color: #e6e6e6; border-top: 2px solid #4a4f58; }
+#custom-start, #custom-firefox, #custom-files, #custom-terminal, #taskbar button {
+  background: #353941; color: #e6e6e6; padding: 2px 9px; margin: 3px 2px;
+  border: 2px solid; border-color: #5a606b #17181c #17181c #5a606b; }
+#taskbar button.active { background: #1f4e79; border-color: #17181c #5a606b #5a606b #17181c; }
 #custom-start { font-weight: bold; }
-#tray, #network, #wireplumber, #battery, #clock { padding: 0 8px; }
+#tray, #network, #wireplumber, #battery, #clock { padding: 0 9px; }
 EOF
+
+# Ferma la compilazione se il tema di icone non c'e'
+cat > config/hooks/normal/0200-icone.hook.chroot <<'EOF'
+#!/bin/sh
+set -e
+test -f /usr/share/icons/elementary-xfce-dark/index.theme
+EOF
+chmod +x config/hooks/normal/0200-icone.hook.chroot
 
 cat > config/hooks/normal/0100-servizi.hook.chroot <<'EOF'
 #!/bin/sh
