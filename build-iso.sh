@@ -16,7 +16,7 @@ lb config \
   --apt-recommends false \
   --debian-installer live \
   --binary-images iso-hybrid \
-  --bootappend-live "boot=live components locales=it_IT.UTF-8 keyboard-layouts=it timezone=Europe/Rome"
+  --bootappend-live "boot=live components quiet loglevel=3 locales=it_IT.UTF-8 keyboard-layouts=it timezone=Europe/Rome"
 
 mkdir -p config/package-lists config/hooks/normal
 INC=config/includes.chroot
@@ -51,6 +51,8 @@ zram-size = ram / 2
 compression-algorithm = zstd
 EOF
 echo "vm.swappiness=100" > $INC/etc/sysctl.d/99-zram.conf
+# Il firmware dell'E406SA genera errori ACPI innocui: non stamparli sulla console
+echo "kernel.printk = 3 4 1 3" > $INC/etc/sysctl.d/20-quiet.conf
 printf '[Journal]\nSystemMaxUse=50M\n' > $INC/etc/systemd/journald.conf.d/size.conf
 cat > $INC/etc/apt/apt.conf.d/99e406 <<'EOF'
 APT::Install-Recommends "false";
