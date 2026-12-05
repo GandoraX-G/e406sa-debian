@@ -42,6 +42,7 @@ gvfs udisks2 nano ca-certificates yad
 fonts-font-awesome fonts-jetbrains-mono fonts-terminus-otb
 gsettings-desktop-schemas dconf-gsettings-backend libglib2.0-bin
 calamares calamares-settings-debian qt6-wayland
+cracklib-runtime
 fonts-dejavu fonts-noto-color-emoji adwaita-icon-theme
 firefox-esr firefox-esr-l10n-it libavcodec61 webext-ublock-origin-firefox
 EOF
@@ -205,6 +206,15 @@ sed -i 's|font-family: Misc Ohsnap, Font Awesome;|font-family: Misc Ohsnap, Font
 # mpv: decodifica video sulla GPU, profilo leggero
 mkdir -p $C/mpv
 printf 'hwdec=vaapi\nprofile=fast\n' > $C/mpv/mpv.conf
+
+# Senza il dizionario l'installer rifiuta qualsiasi password
+cat > config/hooks/normal/0300-password.hook.chroot <<'EOF'
+#!/bin/sh
+set -e
+[ -s /var/cache/cracklib/cracklib_dict.pwd ] || update-cracklib
+test -s /var/cache/cracklib/cracklib_dict.pwd
+EOF
+chmod +x config/hooks/normal/0300-password.hook.chroot
 
 # Ferma la compilazione se manca un programma usato dalla rice
 cat > config/hooks/normal/0200-rice.hook.chroot <<'EOF'
