@@ -42,7 +42,7 @@ gvfs udisks2 nano ca-certificates yad
 fonts-font-awesome fonts-jetbrains-mono fonts-terminus-otb
 gsettings-desktop-schemas dconf-gsettings-backend libglib2.0-bin
 calamares calamares-settings-debian qt6-wayland
-cracklib-runtime
+cracklib-runtime systemd-timesyncd
 fonts-dejavu fonts-noto-color-emoji adwaita-icon-theme
 firefox-esr firefox-esr-l10n-it libavcodec61 webext-ublock-origin-firefox
 EOF
@@ -202,6 +202,10 @@ sed -i -e 's|"on-click": "sudo nmcli networking.*$|"on-click": "foot nmtui"|' \
   -e 's|"on-click-right": "foot sudo nmtui",|"on-click-right": "foot nmtui",|' \
   -e 's|^\([[:space:]]*\)"Firefox": \(.*\)$|&\n\1"Firefox ESR": \2|' $C/waybar/config
 sed -i 's|font-family: Misc Ohsnap, Font Awesome;|font-family: Misc Ohsnap, Font Awesome, FontAwesome;|' $C/waybar/style.css
+
+# Il font Terminus della rice non viene trovato su Debian
+sed -i 's|^font=.*|font=JetBrains Mono:size=10|' $C/foot/foot.ini
+grep -q '^font=JetBrains Mono:size=10$' $C/foot/foot.ini
 
 # mpv: decodifica video sulla GPU, profilo leggero
 mkdir -p $C/mpv
