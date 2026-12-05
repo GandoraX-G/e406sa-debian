@@ -54,61 +54,6 @@ zram-size = ram / 2
 compression-algorithm = zstd
 EOF
 printf 'vm.swappiness=100\nvm.page-cluster=0\n' > $INC/etc/sysctl.d/99-zram.conf
-
-# Lo swap compresso non può dipendere solo dal generatore di systemd: quello
-# crea le unità all'avvio e, se non gira o fallisce, zram0 non esiste e nessuno
-# se ne accorge (l'unità systemd-zram-setup@ non ha [Install], quindi non è
-# nemmeno abilitabile). Questa unità della ISO crea zram0 da sola, con gli
-# stessi parametri, e non fa niente se zram0 esiste già.
-mkdir -p $INC/usr/local/sbin $INC/etc/systemd/system
-cat > $INC/usr/local/sbin/e406-zram <<'EOF'
-#!/bin/sh
-# Swap compresso in RAM: metà della RAM, zstd se il kernel lo supporta.
-# Attivato da e406-zram.service; idempotente, così non litiga col generatore.
-set -e
-PATH=/usr/sbin:/usr/bin:/sbin:/bin
-export PATH
-
-if zramctl --noheadings --output NAME 2>/dev/null | grep -qx zram0; then
-    echo "zram0 già attivo: niente da fare"
-    exit 0
-fi
-
-modprobe zram
-
-ram=$(awk '/^MemTotal:/ { print $2 }' /proc/meminfo)
-[ -n "$ram" ] || { echo "MemTotal non leggibile da /proc/meminfo"; exit 1; }
-dimensione=$(( ram / 2 ))K
-
-# zramctl --find crea il primo dispositivo zram libero e ne imposta la
-# dimensione: senza, dopo modprobe non esiste ancora nessun /dev/zramN.
-dispositivo=$(zramctl --find --size "$dimensione" --algorithm zstd) ||
-    dispositivo=$(zramctl --find --size "$dimensione")
-echo "Creato $dispositivo da $dimensione"
-
-mkswap "$dispositivo" >/dev/null
-swapon --priority 100 "$dispositivo"
-zramctl
-EOF
-chmod 755 $INC/usr/local/sbin/e406-zram
-
-cat > $INC/etc/systemd/system/e406-zram.service <<'EOF'
-[Unit]
-Description=Swap compresso in RAM (zram)
-Documentation=man:zram-generator.conf(5)
-DefaultDependencies=no
-After=systemd-modules-load.service systemd-zram-setup@zram0.service
-Before=swap.target
-
-[Service]
-Type=oneshot
-RemainAfterExit=yes
-ExecStart=/usr/local/sbin/e406-zram
-
-[Install]
-WantedBy=swap.target
-EOF
-
 # Con i valori di default il kernel può tenere sporchi fino al 20% della RAM
 # (~750 MB) prima di scriverli: quando li svuota, la eMMC si intasa e il
 # portatile si blocca per secondi. Svuotiamo prima, in blocchi più piccoli.
@@ -505,16 +450,6 @@ systemctl mask systemd-oomd.service
 systemctl enable earlyoom.service
 systemctl is-enabled earlyoom.service >/dev/null || {
     echo "earlyoom non abilitato"; exit 1
-}
-
-# Lo swap compresso ha una sua unità: se il generatore di systemd non fa il
-# suo lavoro, questa lo fa comunque.
-systemctl enable e406-zram.service
-systemctl is-enabled e406-zram.service >/dev/null || {
-    echo "e406-zram.service non abilitata"; exit 1
-}
-test -x /usr/local/sbin/e406-zram || {
-    echo "Manca /usr/local/sbin/e406-zram"; exit 1
 }
 
 # Lo zram si attiva con un generatore di systemd letto all'avvio: se manca il

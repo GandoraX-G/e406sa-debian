@@ -52,7 +52,7 @@ La ISO si trova nella cartella `e406-build`. Per rigenerarla, prima rinomina o r
 
 Con 4 GB di RAM e una eMMC da 32 GB il sistema evita le due cose che mandano in tilt un portatile così: lo swap su disco e il blocco totale quando la memoria finisce.
 
-- **Swap in RAM (zram):** metà della RAM fa da swap compresso con zstd, quindi quando la memoria si riempie il sistema comprime invece di scrivere sulla eMMC. Lo attiva un'unità della ISO all'avvio (`e406-zram.service`), non il generatore di systemd: se il generatore non parte, lo swap compresso c'è lo stesso.
+- **Swap in RAM (zram):** metà della RAM fa da swap compresso con zstd, quindi quando la memoria si riempie il sistema comprime invece di scrivere sulla eMMC.
 - **earlyoom:** invece di aspettare che il kernel uccida un processo dopo minuti di blocco, se la memoria libera scende troppo arriva prima e chiude il processo più ingombrante (di solito il browser).
 - **Meno scritture sulla eMMC:** journald limitato a 50 MB, `fstrim` una volta a settimana e modifiche dei file scritte prima del solito (al 10% della RAM invece del 20%).
 - **Firefox ESR:** due processi di contenuto invece di otto, schede inattive scaricate quando la memoria scarseggia e sessione salvata ogni 5 minuti.

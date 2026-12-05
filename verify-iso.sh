@@ -136,8 +136,6 @@ for f in \
     etc/firefox-esr/policies/policies.json \
     usr/local/bin/e406-guida \
     usr/local/bin/e406-installa \
-    usr/local/sbin/e406-zram \
-    etc/systemd/system/e406-zram.service \
     usr/local/share/e406-guida.txt \
     usr/bin/labwc \
     usr/bin/foot \
@@ -167,11 +165,6 @@ contiene etc/firefox-esr/policies/policies.json '"browser.sessionstore.interval"
 contiene etc/systemd/zram-generator.conf 'zram-size = ram / 2'
 contiene etc/systemd/zram-generator.conf 'compression-algorithm = zstd'
 esiste usr/lib/systemd/system-generators/zram-generator
-# ...ma la garanzia è l'unità nostra: si attiva senza il generatore
-contiene etc/systemd/system/e406-zram.service 'Before=swap.target'
-contiene etc/systemd/system/e406-zram.service 'WantedBy=swap.target'
-contiene etc/systemd/system/e406-zram.service 'ExecStart=/usr/local/sbin/e406-zram'
-contiene usr/local/sbin/e406-zram 'swapon --priority 100'
 
 # L'hook di avvio della live, cercato in entrambe le posizioni possibili
 esiste_almeno_uno lib/live/config/2000-e406-orologio usr/lib/live/config/2000-e406-orologio
@@ -206,7 +199,6 @@ for u in \
     NetworkManager.service \
     tlp.service \
     earlyoom.service \
-    e406-zram.service \
     fstrim.timer \
     systemd-timesyncd.service \
     apt-daily.timer \
