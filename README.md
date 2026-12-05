@@ -15,6 +15,15 @@ Le ISO pubblicate sono nella pagina [Releases](https://github.com/GandoraX-G/e40
 3. A esecuzione riuscita, scarica **e406sa-iso** dalla sezione **Artifacts** (serve l'accesso a GitHub; resta disponibile 14 giorni).
 4. Estrai lo zip. Da Windows puoi scrivere la ISO sulla chiavetta con Rufus o balenaEtcher.
 
+La ISO viene ricompilata anche da sola il primo giorno di ogni mese: i pacchetti dentro l'immagine non invecchiano e la Release v0.1 riceve la ISO nuova.
+
+## Cosa controlla la build
+
+La compilazione si ferma, invece di pubblicare una ISO difettosa, se:
+
+- **il contrasto della palette è troppo basso**: ogni colore del terminale deve avere almeno 3:1 di contrasto rispetto allo sfondo, secondo la formula WCAG 2.1. Se un colore scende sotto quella soglia il terminale diventa illeggibile, quindi la build stampa i valori incriminati e si interrompe.
+- **nell'immagine manca qualcosa**: `verify-iso.sh` apre il `filesystem.squashfs` appena creato e controlla la rice in `/etc/skel`, le configurazioni di apt, zram, Firefox e journald, i programmi attesi, il dizionario delle password, i servizi e i timer abilitati e i sorgenti con la suite di sicurezza. Controlla anche il contrario: che i file pensati solo per la sessione live non siano finiti nell'immagine.
+
 ## Requisiti per generarla in locale
 
 - Un PC con Debian 13 amd64 (meglio non l'Asus), connessione a Internet e diversi GB liberi
@@ -38,6 +47,18 @@ La ISO si trova nella cartella `e406-build`. Per rigenerarla, prima rinomina o r
 3. Fai il backup dei tuoi dati.
 4. Solo se la prova è andata bene, collega il Wi-Fi e scegli **Installa sul computer** dal menu col tasto destro. **L'installazione può cancellare la eMMC.**
 5. Dopo l'installazione, aggiungi `noatime` alle opzioni della partizione principale in `/etc/fstab`.
+
+## Aggiornamenti automatici
+
+Il sistema installato applica da solo, una volta al giorno, gli aggiornamenti di sicurezza di Debian (suite `trixie-security`) e rimuove i pacchetti, le dipendenze e i kernel vecchi, per non riempire la eMMC da 32 GB.
+
+Non si riavvia da solo: se un aggiornamento richiede un riavvio (per esempio un kernel nuovo), il riavvio lo fai tu quando ti va. Gli aggiornamenti dei programmi non di sicurezza restano manuali:
+
+```bash
+sudo apt update && sudo apt upgrade
+```
+
+La configurazione è in `/etc/apt/apt.conf.d/50unattended-upgrades` (cosa aggiornare) e `/etc/apt/apt.conf.d/20auto-upgrades` (quando).
 
 ## Comandi
 
