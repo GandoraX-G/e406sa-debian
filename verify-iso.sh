@@ -56,6 +56,30 @@ contiene () {
         || errore "$1 non contiene \"$2\""
 }
 
+# Alcuni percorsi esistono in due varianti: con usrmerge /lib è un collegamento a
+# usr/lib, quindi un file scritto in lib/... finisce in usr/lib/...
+esiste_almeno_uno () {
+    for percorso in "$@"; do
+        if printf '%s\n' "$LISTA" | awk -v p="$percorso" '
+            { for (i = 1; i <= NF; i++) { f = $i; sub(/^squashfs-root\//, "", f); if (f == p) { trovato = 1; exit } } }
+            END { exit !trovato }'; then
+            return 0
+        fi
+    done
+    errore "manca $*"
+}
+
+contiene_in () {
+    testo=$1
+    shift
+    for percorso in "$@"; do
+        if unsquashfs -cat "$SQ" "$percorso" 2>/dev/null | grep -qF -- "$testo"; then
+            return 0
+        fi
+    done
+    errore "nessuno di $* contiene \"$testo\""
+}
+
 unita_abilitata () {
     printf '%s\n' "$LISTA" | awk -v u="$1" '
         {
@@ -112,7 +136,6 @@ for f in \
     usr/local/bin/e406-guida \
     usr/local/bin/e406-installa \
     usr/local/share/e406-guida.txt \
-    lib/live/config/2000-e406-orologio \
     usr/bin/labwc \
     usr/bin/foot \
     usr/bin/calamares \
@@ -128,7 +151,11 @@ contiene etc/apt/apt.conf.d/50unattended-upgrades 'codename=trixie-security'
 contiene etc/apt/apt.conf.d/20auto-upgrades 'APT::Periodic::Unattended-Upgrade "1";'
 contiene etc/apt/apt.conf.d/20auto-upgrades 'APT::Periodic::AutocleanInterval "7";'
 contiene etc/sysctl.d/99-zram.conf 'vm.page-cluster=0'
-contiene lib/live/config/2000-e406-orologio 'Acquire::Check-Date "false";'
+
+# L'hook di avvio della live, cercato in entrambe le posizioni possibili
+esiste_almeno_uno lib/live/config/2000-e406-orologio usr/lib/live/config/2000-e406-orologio
+contiene_in 'Acquire::Check-Date "false";' \
+    lib/live/config/2000-e406-orologio usr/lib/live/config/2000-e406-orologio
 
 # 3. Senza la suite di sicurezza nei sorgenti apt gli aggiornamenti automatici
 #    non applicherebbero niente, senza dire nulla
