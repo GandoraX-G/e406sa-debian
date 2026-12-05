@@ -2,7 +2,7 @@
 
 Script che genera una ISO Debian 13 "trixie" per Asus E406SA (Celeron N3060, 4 GB di RAM, eMMC da 32 GB): la rice LabWC Alpine Netbook di Riccardo Palombo adattata a Debian, Firefox ESR, zram.
 
-> **Stato:** la ISO si compila; l'aspetto con la rice di Palombo non è ancora stato provato sul portatile.
+> **Stato:** la ISO si compila, si installa e il sistema si avvia con la rice di Palombo sul portatile.
 
 ## Scaricare la ISO
 
@@ -47,6 +47,15 @@ La ISO si trova nella cartella `e406-build`. Per rigenerarla, prima rinomina o r
 3. Fai il backup dei tuoi dati.
 4. Solo se la prova è andata bene, collega il Wi-Fi e scegli **Installa sul computer** dal menu col tasto destro. **L'installazione può cancellare la eMMC.**
 5. Dopo l'installazione, aggiungi `noatime` alle opzioni della partizione principale in `/etc/fstab`.
+
+## Memoria, swap ed eMMC
+
+Con 4 GB di RAM e una eMMC da 32 GB il sistema evita le due cose che mandano in tilt un portatile così: lo swap su disco e il blocco totale quando la memoria finisce.
+
+- **Swap in RAM (zram):** metà della RAM fa da swap compresso con zstd, quindi quando la memoria si riempie il sistema comprime invece di scrivere sulla eMMC.
+- **earlyoom:** invece di aspettare che il kernel uccida un processo dopo minuti di blocco, se la memoria libera scende troppo arriva prima e chiude il processo più ingombrante (di solito il browser).
+- **Meno scritture sulla eMMC:** journald limitato a 50 MB, `fstrim` una volta a settimana e modifiche dei file scritte prima del solito (al 10% della RAM invece del 20%).
+- **Firefox ESR:** due processi di contenuto invece di otto, schede inattive scaricate quando la memoria scarseggia e sessione salvata ogni 5 minuti.
 
 ## Aggiornamenti automatici
 

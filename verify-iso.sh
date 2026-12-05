@@ -129,6 +129,7 @@ for f in \
     etc/apt/apt.conf.d/20auto-upgrades \
     etc/apt/apt.conf.d/99e406 \
     etc/sysctl.d/99-zram.conf \
+    etc/sysctl.d/99-emmc.conf \
     etc/sysctl.d/20-quiet.conf \
     etc/systemd/zram-generator.conf \
     etc/systemd/journald.conf.d/size.conf \
@@ -140,6 +141,7 @@ for f in \
     usr/bin/foot \
     usr/bin/calamares \
     usr/bin/unattended-upgrade \
+    usr/bin/earlyoom \
     usr/bin/firefox-esr
 do
     esiste "$f"
@@ -151,6 +153,18 @@ contiene etc/apt/apt.conf.d/50unattended-upgrades 'codename=trixie-security'
 contiene etc/apt/apt.conf.d/20auto-upgrades 'APT::Periodic::Unattended-Upgrade "1";'
 contiene etc/apt/apt.conf.d/20auto-upgrades 'APT::Periodic::AutocleanInterval "7";'
 contiene etc/sysctl.d/99-zram.conf 'vm.page-cluster=0'
+contiene etc/sysctl.d/99-emmc.conf 'vm.dirty_ratio=10'
+contiene etc/sysctl.d/99-emmc.conf 'vm.dirty_background_ratio=5'
+
+# 1b. Firefox con 4 GB di RAM: due processi di contenuto, non otto
+contiene etc/firefox-esr/policies/policies.json '"dom.ipc.processCount": { "Value": 2'
+contiene etc/firefox-esr/policies/policies.json '"browser.tabs.unloadOnLowMemory"'
+contiene etc/firefox-esr/policies/policies.json '"browser.sessionstore.interval": { "Value": 300000'
+
+# 1c. Lo zram è inutile se il generatore di systemd non è nell'immagine
+contiene etc/systemd/zram-generator.conf 'zram-size = ram / 2'
+contiene etc/systemd/zram-generator.conf 'compression-algorithm = zstd'
+esiste usr/lib/systemd/system-generators/zram-generator
 
 # L'hook di avvio della live, cercato in entrambe le posizioni possibili
 esiste_almeno_uno lib/live/config/2000-e406-orologio usr/lib/live/config/2000-e406-orologio
@@ -184,6 +198,7 @@ peso=$(unsquashfs -cat "$SQ" var/cache/cracklib/cracklib_dict.pwd 2>/dev/null | 
 for u in \
     NetworkManager.service \
     tlp.service \
+    earlyoom.service \
     fstrim.timer \
     systemd-timesyncd.service \
     apt-daily.timer \

@@ -36,7 +36,7 @@ pipewire-audio wireplumber rtkit pavucontrol
 labwc xwayland waybar tofi foot swaybg mako-notifier
 swayidle gammastep brightnessctl grim slurp wlr-randr libnotify-bin
 pcmanfm imv micro wordgrinder-ncurses bash-completion procps
-tlp mpv
+tlp mpv earlyoom
 xdg-utils xdg-desktop-portal-wlr xdg-desktop-portal-gtk
 gvfs gvfs-backends udisks2 nano ca-certificates yad
 fonts-font-awesome fonts-jetbrains-mono fonts-terminus-otb
@@ -54,6 +54,10 @@ zram-size = ram / 2
 compression-algorithm = zstd
 EOF
 printf 'vm.swappiness=100\nvm.page-cluster=0\n' > $INC/etc/sysctl.d/99-zram.conf
+# Con i valori di default il kernel può tenere sporchi fino al 20% della RAM
+# (~750 MB) prima di scriverli: quando li svuota, la eMMC si intasa e il
+# portatile si blocca per secondi. Svuotiamo prima, in blocchi più piccoli.
+printf 'vm.dirty_ratio=10\nvm.dirty_background_ratio=5\n' > $INC/etc/sysctl.d/99-emmc.conf
 # Il firmware dell'E406SA genera errori ACPI innocui: non stamparli sulla console
 echo "kernel.printk = 3 4 1 3" > $INC/etc/sysctl.d/20-quiet.conf
 printf '[Journal]\nSystemMaxUse=50M\n' > $INC/etc/systemd/journald.conf.d/size.conf
@@ -103,7 +107,10 @@ printf 'Acquire::Check-Date "false";\nAcquire::Check-Valid-Until "false";\n' \
 EOF
 chmod +x $INC/lib/live/config/2000-e406-orologio
 
-# Firefox: H.264 al posto di VP9/AV1, decodifica su GPU
+# Firefox: H.264 al posto di VP9/AV1, decodifica su GPU. Con 4 GB di RAM due
+# processi di contenuto bastano (il default è 8) e le schede inattive vengono
+# scaricate quando la memoria scarseggia; il salvataggio della sessione su
+# disco si fa ogni 5 minuti invece che ogni 15 secondi, per non consumare la eMMC.
 cat > $INC/etc/firefox-esr/policies/policies.json <<'EOF'
 {
   "policies": {
@@ -112,7 +119,10 @@ cat > $INC/etc/firefox-esr/policies/policies.json <<'EOF'
       "media.ffmpeg.vaapi.enabled": { "Value": true, "Status": "default" },
       "media.hardware-video-decoding.force-enabled": { "Value": true, "Status": "default" },
       "media.mediasource.webm.enabled": { "Value": false, "Status": "default" },
-      "media.av1.enabled": { "Value": false, "Status": "default" }
+      "media.av1.enabled": { "Value": false, "Status": "default" },
+      "dom.ipc.processCount": { "Value": 2, "Status": "default" },
+      "browser.tabs.unloadOnLowMemory": { "Value": true, "Status": "default" },
+      "browser.sessionstore.interval": { "Value": 300000, "Status": "default" }
     }
   }
 }
@@ -432,7 +442,28 @@ chmod +x config/hooks/normal/0200-rice.hook.chroot
 cat > config/hooks/normal/0100-servizi.hook.chroot <<'EOF'
 #!/bin/sh
 set -e
-systemctl enable NetworkManager.service fstrim.timer tlp.service
+# Con 4 GB di RAM, quando la memoria si riempie il kernel uccide un processo
+# solo dopo secondi di blocco totale (e con lo swap sulla eMMC molti di più):
+# earlyoom interviene prima. Fa lo stesso mestiere di systemd-oomd, quindi ne
+# lasciamo attivo uno solo.
+systemctl mask systemd-oomd.service
+systemctl enable earlyoom.service
+systemctl is-enabled earlyoom.service >/dev/null || {
+    echo "earlyoom non abilitato"; exit 1
+}
+
+# Lo zram si attiva con un generatore di systemd letto all'avvio: se manca il
+# generatore, la configurazione o il modulo, la macchina finisce a swappare
+# sulla eMMC senza dirlo a nessuno.
+test -x /usr/lib/systemd/system-generators/zram-generator || {
+    echo "Manca il generatore zram di systemd (systemd-zram-generator)"; exit 1
+}
+grep -q '^zram-size' /etc/systemd/zram-generator.conf || {
+    echo "zram-generator.conf non imposta zram-size"; exit 1
+}
+ls /lib/modules/*/kernel/drivers/block/zram/zram.ko* >/dev/null 2>&1 || {
+    echo "Manca il modulo zram nel kernel installato"; exit 1
+}
 # apt-daily*.timer fanno girare unattended-upgrades: li abilitiamo
 # esplicitamente, così gli aggiornamenti non dipendono dai preset.
 systemctl enable apt-daily.timer apt-daily-upgrade.timer
