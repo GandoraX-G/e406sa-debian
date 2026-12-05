@@ -44,12 +44,79 @@ jobs:
           compression-level: 0
           retention-days: 14
 
+      # Avvia davvero la ISO: kernel e initramfs vengono presi dalla ISO, che
+      # resta collegata come CD-ROM, così live-boot deve trovare e montare il
+      # suo filesystem.squashfs. Senza console=ttyS0 non vedremmo nulla, perché
+      # la ISO stampa solo sul monitor virtuale.
+      - name: Verifica che la sessione live si avvii
+        shell: bash
+        timeout-minutes: 15
+        run: |
+          set -o pipefail
+          apt-get install -y --no-install-recommends qemu-system-x86
+
+          ISO=$(ls e406-build/*.iso | head -1)
+          echo "ISO: $ISO"
+
+          mkdir -p /mnt/iso
+          trap 'umount /mnt/iso 2>/dev/null || true' EXIT
+          mount -o loop,ro "$ISO" /mnt/iso
+          cp /mnt/iso/live/vmlinuz vmlinuz
+          cp /mnt/iso/live/initrd.img initrd.img
+          umount /mnt/iso
+
+          avvia () {
+            rm -f boot.log
+            qemu-system-x86_64 $1 -m 2048 -smp 2 -no-reboot \
+              -cdrom "$ISO" -kernel vmlinuz -initrd initrd.img \
+              -append "boot=live components console=ttyS0 loglevel=7" \
+              -display none -serial file:boot.log -monitor none >/dev/null 2>&1 &
+            QPID=$!
+            for _ in $(seq 1 240); do
+              grep -qF "login:" boot.log 2>/dev/null && break
+              kill -0 "$QPID" 2>/dev/null || break
+              sleep 2
+            done
+            kill "$QPID" 2>/dev/null || true
+            wait "$QPID" 2>/dev/null || true
+          }
+
+          if [ -w /dev/kvm ]; then
+            echo "Accelerazione: -enable-kvm"
+            avvia "-enable-kvm"
+          else
+            echo "::warning::/dev/kvm non disponibile: uso l'emulazione TCG, più lenta"
+            avvia "-accel tcg"
+          fi
+          # KVM presente ma inutilizzabile (per esempio senza permessi): riprova emulando
+          if ! grep -qF "Linux version" boot.log 2>/dev/null && [ -w /dev/kvm ]; then
+            echo "KVM non ha prodotto output, riprovo in emulazione"
+            avvia "-accel tcg"
+          fi
+
+          echo "--- ultime righe della console seriale ---"
+          tail -30 boot.log 2>/dev/null || echo "(nessun output)"
+
+          if grep -qiF "kernel panic" boot.log; then
+            echo "::error::Kernel panic durante l'avvio"
+            exit 1
+          fi
+          for segno in "Linux version" "systemd[1]" "login:"; do
+            grep -qF "$segno" boot.log || {
+              echo "::error::La console seriale non mostra \"$segno\": la sessione live non è partita"
+              exit 1
+            }
+          done
+          echo "OK: initramfs, squashfs e systemd avviati, la live arriva al login"
+
       - name: Carica il log
         if: always()
         uses: actions/upload-artifact@v6
         with:
           name: build-log
-          path: build.log
+          path: |
+            build.log
+            boot.log
 
   release:
     # Ai tag v*, oppure per sostituire la ISO della v0.1 con "[aggiorna-v0.1]" nel messaggio di commit

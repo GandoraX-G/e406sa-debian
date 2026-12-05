@@ -16,7 +16,7 @@ lb config \
   --apt-recommends false \
   --debian-installer live \
   --binary-images iso-hybrid \
-  --bootappend-live "boot=live components quiet loglevel=3 locales=it_IT.UTF-8 keyboard-layouts=it timezone=Europe/Rome"
+  --bootappend-live "boot=live components quiet loglevel=3 mem_sleep_default=deep locales=it_IT.UTF-8 keyboard-layouts=it timezone=Europe/Rome"
 
 mkdir -p config/package-lists config/hooks/normal
 INC=config/includes.chroot
@@ -38,13 +38,13 @@ swayidle gammastep brightnessctl grim slurp wlr-randr libnotify-bin
 pcmanfm imv micro wordgrinder-ncurses bash-completion procps
 tlp mpv
 xdg-utils xdg-desktop-portal-wlr xdg-desktop-portal-gtk
-gvfs udisks2 nano ca-certificates yad
+gvfs gvfs-backends udisks2 nano ca-certificates yad
 fonts-font-awesome fonts-jetbrains-mono fonts-terminus-otb
 gsettings-desktop-schemas dconf-gsettings-backend libglib2.0-bin
-calamares calamares-settings-debian qt6-wayland
-cracklib-runtime systemd-timesyncd
+calamares calamares-settings-debian qt6-wayland squashfs-tools libxml2-utils
+cracklib-runtime systemd-timesyncd wamerican fontconfig
 fonts-dejavu fonts-noto-color-emoji adwaita-icon-theme
-firefox-esr firefox-esr-l10n-it libavcodec61 webext-ublock-origin-firefox
+firefox-esr firefox-esr-l10n-it webext-ublock-origin-firefox
 EOF
 
 # Memoria ed eMMC
@@ -53,7 +53,7 @@ cat > $INC/etc/systemd/zram-generator.conf <<'EOF'
 zram-size = ram / 2
 compression-algorithm = zstd
 EOF
-echo "vm.swappiness=100" > $INC/etc/sysctl.d/99-zram.conf
+printf 'vm.swappiness=100\nvm.page-cluster=0\n' > $INC/etc/sysctl.d/99-zram.conf
 # Il firmware dell'E406SA genera errori ACPI innocui: non stamparli sulla console
 echo "kernel.printk = 3 4 1 3" > $INC/etc/sysctl.d/20-quiet.conf
 printf '[Journal]\nSystemMaxUse=50M\n' > $INC/etc/systemd/journald.conf.d/size.conf
@@ -61,6 +61,20 @@ cat > $INC/etc/apt/apt.conf.d/99e406 <<'EOF'
 APT::Install-Recommends "false";
 APT::Periodic::AutocleanInterval "7";
 EOF
+
+# Nella sessione live l'orologio può essere sbagliato (batteria tampone
+# scarica) e apt rifiuta gli indici con "Release file ... is not valid yet".
+# systemd-timesyncd corregge l'ora appena c'è la rete; fino ad allora questo
+# file toglie i controlli legati alla data. Lo scrive un hook di avvio di
+# live-config, quindi resta nella sola sessione live e non nel sistema
+# installato, dove i controlli di apt restano attivi.
+mkdir -p $INC/lib/live/config
+cat > $INC/lib/live/config/2000-e406-orologio <<'EOF'
+#!/bin/sh
+printf 'Acquire::Check-Date "false";\nAcquire::Check-Valid-Until "false";\n' \
+    > /etc/apt/apt.conf.d/99-e406-orologio
+EOF
+chmod +x $INC/lib/live/config/2000-e406-orologio
 
 # Firefox: H.264 al posto di VP9/AV1, decodifica su GPU
 cat > $INC/etc/firefox-esr/policies/policies.json <<'EOF'
@@ -207,26 +221,88 @@ sed -i 's|font-family: Misc Ohsnap, Font Awesome;|font-family: Misc Ohsnap, Font
 sed -i 's|^font=.*|font=JetBrains Mono:size=10|' $C/foot/foot.ini
 grep -q '^font=JetBrains Mono:size=10$' $C/foot/foot.ini
 
+# Nel tema monokai-stone il nero (#403E41) sullo sfondo #3b224c ha un contrasto
+# di 1,3:1, cioè il testo colorato di nero è invisibile: lo schiariamo.
+sed -i 's|^regular0=403E41$|regular0=9a92b8|' $C/foot/monokai-stone
+grep -q '^regular0=9a92b8$' $C/foot/monokai-stone
+
 # mpv: decodifica video sulla GPU, profilo leggero
 mkdir -p $C/mpv
 printf 'hwdec=vaapi\nprofile=fast\n' > $C/mpv/mpv.conf
 
-# Senza il dizionario l'installer rifiuta qualsiasi password
+# cracklib-runtime non contiene alcun dizionario: update-cracklib lo costruisce
+# dalle parole in /usr/share/dict, che senza wamerican è vuota. In quel caso
+# libpwquality risponde "error loading dictionary" e l'installer rifiuta
+# qualsiasi password.
 cat > config/hooks/normal/0300-password.hook.chroot <<'EOF'
 #!/bin/sh
 set -e
-[ -s /var/cache/cracklib/cracklib_dict.pwd ] || update-cracklib
-test -s /var/cache/cracklib/cracklib_dict.pwd
+test -s /usr/share/dict/words || { echo "Manca /usr/share/dict/words: installa wamerican"; exit 1; }
+update-cracklib
+dimensione=$(stat -c %s /var/cache/cracklib/cracklib_dict.pwd 2>/dev/null || echo 0)
+if [ "$dimensione" -lt 100000 ]; then
+    echo "Dizionario cracklib vuoto o assente ($dimensione byte): l'installer rifiuterebbe ogni password"
+    exit 1
+fi
+echo "Dizionario cracklib: $dimensione byte"
+
+# Il file può esistere ma essere inutilizzabile (dizionario corrotto, percorso
+# diverso): solo cracklib-check dice se una password viene davvero accettata.
+esito () {
+    # $1 = password; stampa il solo messaggio di cracklib-check
+    printf '%s\n' "$1" | cracklib-check | cut -d: -f2- | sed 's/^ //'
+}
+
+debole=$(esito password)
+forte=$(esito Vq7mTz2RpLk9)
+echo "cracklib-check password: $debole"
+echo "cracklib-check Vq7mTz2RpLk9: $forte"
+if [ "$debole" = "OK" ]; then
+    echo "cracklib accetta una password da dizionario: il controllo dell'installer non funziona"
+    exit 1
+fi
+if [ "$forte" != "OK" ]; then
+    echo "cracklib rifiuta una password robusta ($forte): dizionario inutilizzabile"
+    exit 1
+fi
+echo "cracklib riconosce le password deboli e accetta quelle robuste"
 EOF
 chmod +x config/hooks/normal/0300-password.hook.chroot
 
-# Ferma la compilazione se manca un programma usato dalla rice
+# Ferma la compilazione se manca un programma usato dalla rice o se un
+# adattamento ha smesso di combaciare con la versione fissata della rice
 cat > config/hooks/normal/0200-rice.hook.chroot <<'EOF'
 #!/bin/sh
 set -e
-for c in labwc waybar tofi tofi-drun foot swaybg mako swayidle gammastep pcmanfm wordgrinder notify-send grim mpv tlp; do
+for c in labwc waybar tofi tofi-drun foot swaybg mako swayidle gammastep pcmanfm wordgrinder notify-send grim mpv tlp xmllint fc-match; do
     command -v "$c" >/dev/null || { echo "Manca il programma $c"; exit 1; }
 done
+
+D=/etc/skel/.config
+controlla () {
+    grep -qF -- "$2" "$1" || { echo "Adattamento non applicato: manca \"$2\" in $1"; exit 1; }
+}
+
+controlla "$D/labwc/environment"    'XCURSOR_THEME=Adwaita'
+controlla "$D/labwc/environment"    'BROWSER=firefox-esr'
+controlla "$D/labwc/autostart"      'wool-linux.png'
+controlla "$D/labwc/autostart"      'systemctl suspend'
+controlla "$D/labwc/rc.xml"         'wpctl set-volume'
+controlla "$D/labwc/rc.xml"         'command="e406-guida"'
+controlla "$D/labwc/rc.xml"         'identifier="firefox*"'
+controlla "$D/scripts/tofi-power.sh" 'systemctl reboot'
+
+for f in "$D/labwc/rc.xml" "$D/labwc/menu.xml"; do
+    xmllint --noout "$f" || { echo "XML non valido: $f"; exit 1; }
+done
+
+# Se il nome del font non esiste, fontconfig ripiega su un font proporzionale
+# (tipicamente DejaVu Sans) e foot rende il terminale illeggibile.
+famiglia=$(fc-match --format='%{family}\n' "JetBrains Mono" | head -1)
+[ "$famiglia" = "JetBrains Mono" ] || {
+    echo "Font JetBrains Mono non disponibile: fontconfig propone \"$famiglia\""
+    exit 1
+}
 EOF
 chmod +x config/hooks/normal/0200-rice.hook.chroot
 
@@ -234,6 +310,17 @@ cat > config/hooks/normal/0100-servizi.hook.chroot <<'EOF'
 #!/bin/sh
 set -e
 systemctl enable NetworkManager.service fstrim.timer tlp.service
+# Se la batteria tampone del portatile è scarica l'orologio parte da un anno
+# sbagliato e apt rifiuta gli indici ("Release file ... is not valid yet"):
+# con l'ora sincronizzata l'errore sparisce. In Debian systemd-timesyncd non è
+# attivo di default, quindi lo abilitiamo esplicitamente.
+systemctl enable systemd-timesyncd.service
+systemctl is-enabled systemd-timesyncd.service >/dev/null || {
+    echo "systemd-timesyncd non abilitato"; exit 1
+}
+test -x /lib/live/config/2000-e406-orologio || {
+    echo "Manca l'hook di avvio che tollera l'orologio sbagliato nella live"; exit 1
+}
 EOF
 chmod +x config/hooks/normal/0100-servizi.hook.chroot
 
