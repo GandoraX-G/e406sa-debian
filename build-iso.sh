@@ -42,7 +42,7 @@ gvfs gvfs-backends udisks2 nano ca-certificates yad
 fonts-font-awesome fonts-jetbrains-mono fonts-terminus-otb
 gsettings-desktop-schemas dconf-gsettings-backend libglib2.0-bin
 calamares calamares-settings-debian qt6-wayland squashfs-tools libxml2-utils
-cracklib-runtime systemd-timesyncd wamerican fontconfig
+cracklib-runtime systemd-timesyncd wamerican fontconfig unattended-upgrades
 fonts-dejavu fonts-noto-color-emoji adwaita-icon-theme
 firefox-esr firefox-esr-l10n-it webext-ublock-origin-firefox
 EOF
@@ -59,6 +59,33 @@ echo "kernel.printk = 3 4 1 3" > $INC/etc/sysctl.d/20-quiet.conf
 printf '[Journal]\nSystemMaxUse=50M\n' > $INC/etc/systemd/journald.conf.d/size.conf
 cat > $INC/etc/apt/apt.conf.d/99e406 <<'EOF'
 APT::Install-Recommends "false";
+EOF
+
+# Aggiornamenti di sicurezza automatici: solo la suite trixie-security, nessun
+# riavvio automatico (lo decide l'utente) e pulizia di dipendenze e kernel
+# vecchi, per non riempire la eMMC da 32 GB.
+cat > $INC/etc/apt/apt.conf.d/50unattended-upgrades <<'EOF'
+// Generato da build-iso.sh
+Unattended-Upgrade::Origins-Pattern {
+        "origin=Debian,codename=trixie-security,label=Debian-Security";
+};
+
+Unattended-Upgrade::Package-Blacklist {
+};
+
+Unattended-Upgrade::Automatic-Reboot "false";
+Unattended-Upgrade::Automatic-Reboot-WithUsers "false";
+
+Unattended-Upgrade::Remove-Unused-Dependencies "true";
+Unattended-Upgrade::Remove-New-Unused-Dependencies "true";
+Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
+
+Unattended-Upgrade::MinimalSteps "true";
+EOF
+
+cat > $INC/etc/apt/apt.conf.d/20auto-upgrades <<'EOF'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
 APT::Periodic::AutocleanInterval "7";
 EOF
 
@@ -226,6 +253,11 @@ grep -q '^font=JetBrains Mono:size=10$' $C/foot/foot.ini
 sed -i 's|^regular0=403E41$|regular0=9a92b8|' $C/foot/monokai-stone
 grep -q '^regular0=9a92b8$' $C/foot/monokai-stone
 
+# Anche bright0 (#727072) resta sotto la soglia di leggibilità 3:1 sullo
+# sfondo #3b224c (2,8:1): lo schiariamo appena, restando più chiaro di regular0.
+sed -i 's|^bright0=727072$|bright0=a2a0ae|' $C/foot/monokai-stone
+grep -q '^bright0=a2a0ae$' $C/foot/monokai-stone
+
 # mpv: decodifica video sulla GPU, profilo leggero
 mkdir -p $C/mpv
 printf 'hwdec=vaapi\nprofile=fast\n' > $C/mpv/mpv.conf
@@ -269,6 +301,35 @@ echo "cracklib riconosce le password deboli e accetta quelle robuste"
 EOF
 chmod +x config/hooks/normal/0300-password.hook.chroot
 
+# Gli aggiornamenti automatici hanno senso solo se la suite di sicurezza è nei
+# sorgenti apt: altrimenti unattended-upgrades non farebbe nulla, in silenzio.
+cat > config/hooks/normal/0400-aggiornamenti.hook.chroot <<'EOF'
+#!/bin/sh
+set -e
+if ! grep -rqs 'trixie-security' /etc/apt/sources.list /etc/apt/sources.list.d/; then
+    echo "Aggiungo trixie-security ai sorgenti apt"
+    echo "deb http://security.debian.org/debian-security trixie-security main contrib non-free non-free-firmware" >> /etc/apt/sources.list
+fi
+grep -rqs 'trixie-security' /etc/apt/sources.list /etc/apt/sources.list.d/ \
+    || { echo "I sorgenti apt non includono trixie-security"; exit 1; }
+
+command -v unattended-upgrade >/dev/null || { echo "Manca unattended-upgrades"; exit 1; }
+
+# Un errore di sintassi in apt.conf.d fa uscire apt-config con 100
+apt-config dump >/dev/null
+controlla () {
+    apt-config dump | grep -qF -- "$1" || { echo "Configurazione apt mancante: $1"; exit 1; }
+}
+controlla 'Unattended-Upgrade::Automatic-Reboot "false";'
+controlla 'Unattended-Upgrade::Remove-Unused-Dependencies "true";'
+controlla 'Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";'
+controlla 'Unattended-Upgrade::Origins-Pattern:: "origin=Debian,codename=trixie-security,label=Debian-Security";'
+controlla 'APT::Periodic::Unattended-Upgrade "1";'
+controlla 'APT::Periodic::AutocleanInterval "7";'
+echo "Aggiornamenti di sicurezza automatici configurati"
+EOF
+chmod +x config/hooks/normal/0400-aggiornamenti.hook.chroot
+
 # Ferma la compilazione se manca un programma usato dalla rice o se un
 # adattamento ha smesso di combaciare con la versione fissata della rice
 cat > config/hooks/normal/0200-rice.hook.chroot <<'EOF'
@@ -303,6 +364,68 @@ famiglia=$(fc-match --format='%{family}\n' "JetBrains Mono" | head -1)
     echo "Font JetBrains Mono non disponibile: fontconfig propone \"$famiglia\""
     exit 1
 }
+
+# Contrasto WCAG 2.1 dei 16 colori della palette rispetto allo sfondo: sotto
+# 3:1 il testo scritto con quello slot è illeggibile. È successo davvero con
+# regular0=403E41 sullo sfondo #3b224c, che stava a 1,3:1.
+tema=$(sed -n 's|^include=~/\.config/foot/\(.*\)$|\1|p' "$D/foot/foot.ini" | head -1)
+tema="$D/foot/${tema:-monokai-stone}"
+[ -f "$tema" ] || { echo "Palette del terminale non trovata: $tema"; exit 1; }
+if contrasto=$(awk -v soglia=3 '
+BEGIN {
+    hex = "0123456789abcdef"
+    for (i = 1; i <= 16; i++) valore[substr(hex, i, 1)] = i - 1
+}
+function dec(byte) { return 16 * valore[substr(byte, 1, 1)] + valore[substr(byte, 2, 1)] }
+function lin(c) {
+    c /= 255
+    if (c <= 0.03928) return c / 12.92
+    return ((c + 0.055) / 1.055) ^ 2.4
+}
+function lum(h) {
+    return 0.2126 * lin(dec(substr(h, 1, 2))) + 0.7152 * lin(dec(substr(h, 3, 2))) + 0.0722 * lin(dec(substr(h, 5, 2)))
+}
+{
+    sub(/#.*/, "")
+    i = index($0, "=")
+    if (i == 0) next
+    chiave = substr($0, 1, i - 1)
+    gsub(/[ \t]/, "", chiave)
+    colore = tolower(substr($0, i + 1))
+    gsub(/[ \t]/, "", colore)
+    if (colore !~ /^[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]$/) next
+    if (chiave == "background") sfondo = colore
+    else if (chiave ~ /^(regular|bright)[0-7]$/) slot[chiave] = colore
+}
+END {
+    if (sfondo == "") { print "manca background nella palette"; exit 1 }
+    luminosita = lum(sfondo)
+    bassi = 0
+    printf "sfondo=%s\n", sfondo
+    for (n = 0; n < 16; n++) {
+        gruppo = (n < 8) ? "regular" : "bright"
+        chiave = gruppo "" (n % 8)
+        if (!(chiave in slot)) { printf "MANCA %s\n", chiave; bassi++; continue }
+        colore = slot[chiave]
+        l = lum(colore)
+        if (l > luminosita) rapporto = (l + 0.05) / (luminosita + 0.05)
+        else rapporto = (luminosita + 0.05) / (l + 0.05)
+        printf "%s=%s %.2f:1\n", chiave, colore, rapporto
+        if (rapporto < soglia) {
+            if (chiave == "regular0" && colore == sfondo) printf "  (regular0 uguale allo sfondo: tollerato)\n"
+            else { printf "  BASSO: %s=%s su sfondo %s, contrasto %.2f:1\n", chiave, colore, sfondo, rapporto; bassi++ }
+        }
+    }
+    if (bassi > 0) exit 1
+}
+' "$tema"); then
+    echo "$contrasto"
+    echo "Contrasto della palette: tutti i 16 colori almeno 3:1 rispetto allo sfondo"
+else
+    echo "$contrasto"
+    echo "Palette illeggibile: almeno un colore sotto 3:1 rispetto allo sfondo"
+    exit 1
+fi
 EOF
 chmod +x config/hooks/normal/0200-rice.hook.chroot
 
@@ -310,6 +433,12 @@ cat > config/hooks/normal/0100-servizi.hook.chroot <<'EOF'
 #!/bin/sh
 set -e
 systemctl enable NetworkManager.service fstrim.timer tlp.service
+# apt-daily*.timer fanno girare unattended-upgrades: li abilitiamo
+# esplicitamente, così gli aggiornamenti non dipendono dai preset.
+systemctl enable apt-daily.timer apt-daily-upgrade.timer
+systemctl is-enabled apt-daily-upgrade.timer >/dev/null || {
+    echo "apt-daily-upgrade.timer non abilitato"; exit 1
+}
 # Se la batteria tampone del portatile è scarica l'orologio parte da un anno
 # sbagliato e apt rifiuta gli indici ("Release file ... is not valid yet"):
 # con l'ora sincronizzata l'errore sparisce. In Debian systemd-timesyncd non è

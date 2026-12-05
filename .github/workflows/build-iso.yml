@@ -2,10 +2,14 @@ name: Genera ISO
 
 on:
   workflow_dispatch:
+  # Ricompilazione mensile: i pacchetti nella ISO sono quelli del giorno in cui
+  # è stata costruita, quindi una ISO vecchia installa un sistema vecchio.
+  schedule:
+    - cron: '0 3 1 * *'
   push:
     branches: [main]
     tags: ['v*']
-    paths: [build-iso.sh, .github/workflows/build-iso.yml]
+    paths: [build-iso.sh, verify-iso.sh, .github/workflows/build-iso.yml]
 
 permissions:
   contents: read
@@ -32,6 +36,14 @@ jobs:
           cd e406-build
           ls -lh ./*.iso
           sha256sum ./*.iso > SHA256SUMS
+
+      # Controllo statico del contenuto di filesystem.squashfs: la console
+      # seriale non vede una rice incompleta o un file rimasto fuori.
+      - name: Verifica il contenuto della ISO
+        shell: bash
+        run: |
+          apt-get install -y --no-install-recommends squashfs-tools
+          ./verify-iso.sh "$(ls e406-build/*.iso | head -1)"
 
       - name: Carica la ISO
         uses: actions/upload-artifact@v6
@@ -119,8 +131,9 @@ jobs:
             boot.log
 
   release:
-    # Ai tag v*, oppure per sostituire la ISO della v0.1 con "[aggiorna-v0.1]" nel messaggio di commit
-    if: startsWith(github.ref, 'refs/tags/v') || contains(github.event.head_commit.message, '[aggiorna-v0.1]')
+    # Ai tag v*, per sostituire la ISO della v0.1 con "[aggiorna-v0.1]" nel messaggio
+    # di commit, e a ogni ricompilazione mensile programmata
+    if: startsWith(github.ref, 'refs/tags/v') || contains(github.event.head_commit.message, '[aggiorna-v0.1]') || github.event_name == 'schedule'
     needs: iso
     runs-on: ubuntu-latest
     permissions:
