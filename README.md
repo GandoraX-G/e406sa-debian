@@ -1,8 +1,8 @@
 # Debian su misura per Asus E406SA
 
-Script che genera una ISO Debian 13 "trixie" per Asus E406SA (Celeron N3060, 4 GB di RAM, eMMC da 32 GB): labwc, estetica anni '90, Firefox ESR, zram.
+Script che genera una ISO Debian 13 "trixie" per Asus E406SA (Celeron N3060, 4 GB di RAM, eMMC da 32 GB): la rice LabWC Alpine Netbook di Riccardo Palombo adattata a Debian, Firefox ESR, zram.
 
-> **Stato: prima versione non testata.** La sintassi dello script e i file XML/JSON generati sono stati controllati. La ISO non è mai stata generata né avviata e i nomi dei pacchetti non sono stati verificati.
+> **Stato:** la ISO si compila; l'aspetto con la rice di Palombo non è ancora stato provato sul portatile.
 
 ## Scaricare la ISO
 
@@ -23,7 +23,7 @@ Le ISO pubblicate sono nella pagina [Releases](https://github.com/GandoraX-G/e40
 ## Generare la ISO in locale
 
 ```bash
-sudo apt install git live-build
+sudo apt install git live-build unzip xz-utils
 git clone https://github.com/GandoraX-G/e406sa-debian
 cd e406sa-debian
 sudo ./build-iso.sh
@@ -44,14 +44,14 @@ La ISO si trova nella cartella `e406-build`. Per rigenerarla, prima rinomina o r
 | Tasti | Azione |
 |---|---|
 | Super + H | Guida rapida (si apre anche a ogni avvio) |
+| Super + Spazio | Lanciatore |
 | Super + Invio | Terminale |
-| Super + D | Lanciatore (anche dal pulsante Applicazioni) |
-| Super + B | Firefox |
-| Super + L | Blocca lo schermo |
-| Tasto destro sul desktop | Menu (Discord web, rete, audio, spegnimento) |
+| Super + Shift + Q | Chiudi la finestra |
+| Super + Shift + E | Menu di spegnimento |
+| Clic sul desktop | Menu |
 
-## Note
+## Crediti
 
-- Discord si usa via web.
-- Minecraft non è incluso.
-- L'estetica è ispirata ai PC di fine anni '90; non contiene file della rice di Riccardo Palombo.
+Aspetto e configurazione: [rice LabWC Alpine Netbook di Riccardo Palombo](https://github.com/RiccardoPP/dotfiles) ([video](https://youtu.be/-sMsHLxLWgs)), licenza MIT, scaricata durante la compilazione a una versione fissata. La licenza è inclusa nella ISO in `/usr/share/doc/e406-rice/`.
+
+Differenze dall'originale: Debian al posto di Alpine (comandi di spegnimento, sospensione e audio), sfondo adattato allo schermo, cursore Adwaita, niente menu VPN né modulo crypto, aggiunte guida, Discord web e installer.

@@ -23,7 +23,7 @@ jobs:
       - name: Installa live-build
         run: |
           apt-get update
-          apt-get install -y live-build ca-certificates
+          apt-get install -y live-build ca-certificates git unzip xz-utils
 
       - name: Genera la ISO
         shell: bash

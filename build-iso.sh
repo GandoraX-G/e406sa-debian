@@ -1,10 +1,10 @@
 #!/bin/bash
 # ISO Debian 13 "trixie" per Asus E406SA (N3060, 4 GB, eMMC 32 GB).
-# Eseguire su Debian 13 amd64:  sudo apt install live-build && sudo ./build-iso.sh
+# Eseguire su Debian 13 amd64:  sudo apt install live-build git unzip xz-utils && sudo ./build-iso.sh
 set -euo pipefail
 
 [ "$(id -u)" -eq 0 ] || { echo "Esegui con sudo"; exit 1; }
-command -v lb >/dev/null || { echo "Manca live-build"; exit 1; }
+for c in lb git unzip xz; do command -v $c >/dev/null || { echo "Manca il comando $c"; exit 1; }; done
 [ ! -e e406-build ] || { echo "La cartella e406-build esiste gia': rinominala o rimuovila"; exit 1; }
 mkdir e406-build
 cd e406-build
@@ -33,11 +33,12 @@ firmware-intel-sound firmware-sof-signed intel-microcode
 libgl1-mesa-dri mesa-va-drivers i965-va-driver vainfo
 network-manager wpasupplicant wireless-regdb bluez
 pipewire-audio wireplumber rtkit pavucontrol
-labwc xwayland waybar wofi foot swaybg mako-notifier
-swaylock brightnessctl grim slurp wlr-randr
+labwc xwayland waybar tofi foot swaybg mako-notifier
+swayidle gammastep brightnessctl grim slurp wlr-randr libnotify-bin
+pcmanfm imv micro wordgrinder-ncurses bash-completion procps
 xdg-utils xdg-desktop-portal-wlr xdg-desktop-portal-gtk
-thunar gvfs udisks2 nano ca-certificates yad
-elementary-xfce-icon-theme fonts-font-awesome
+gvfs udisks2 nano ca-certificates yad
+fonts-font-awesome fonts-jetbrains-mono fonts-terminus-otb
 gsettings-desktop-schemas dconf-gsettings-backend libglib2.0-bin
 calamares calamares-settings-debian qt6-wayland
 fonts-dejavu fonts-noto-color-emoji adwaita-icon-theme
@@ -79,24 +80,26 @@ mkdir -p $INC/usr/local/{bin,share}
 cat > $INC/usr/local/share/e406-guida.txt <<'EOF'
 BENVENUTO!
 
+Aspetto: rice "LabWC Alpine Netbook" di Riccardo Palombo.
+
 SCORCIATOIE (Super = tasto Windows)
-  Super + H        Questa guida
-  Super + D        Cerca e apri un programma
-  Super + B        Firefox
-  Super + Invio    Terminale
-  Super + L        Blocca lo schermo
-  Alt + Tab        Passa da una finestra all'altra
-  Alt + F4         Chiudi la finestra
+  Super + H             Questa guida
+  Super + Spazio        Cerca e apri un programma
+  Super + Invio         Terminale
+  Super + Shift + Q     Chiudi la finestra
+  Super + F             Schermo intero
+  Super + Tab           Passa da una finestra all'altra
+  Super + frecce        Affianca la finestra
+  Super + 1-4           Cambia area di lavoro
+  Super + Shift + E     Spegni, riavvia, sospendi
+  Super + P             Schermata (screenshot)
 
 COME SI USA
-  - Tasto destro sul desktop: menu con programmi, Discord,
-    rete, audio, riavvio e spegnimento.
-  - "Applicazioni", in basso a sinistra: cerca un programma.
+  - Clic sul desktop: menu con programmi, Discord, rete
+    e spegnimento.
   - Per installare: menu > Installa sul computer.
-  - Barra in basso: finestre aperte, rete, volume,
-    batteria e ora.
   - Wi-Fi: menu > Rete > Activate a connection.
-  - File: menu > File.
+  - Dopo 10 minuti di inattivita' il PC va in sospensione.
 
 PER NON RALLENTARE IL PC
   - Tieni aperte poche schede (2 o 3).
@@ -130,118 +133,82 @@ if [ -z "${WAYLAND_DISPLAY:-}" ] && [ "$(tty)" = "/dev/tty1" ]; then
 fi
 EOF
 
-L=$INC/etc/skel/.config/labwc
-printf 'XKB_DEFAULT_LAYOUT=it\nMOZ_ENABLE_WAYLAND=1\nGTK_THEME=Adwaita:dark\n' > $L/environment
-cat > $L/autostart <<'EOF'
-gsettings set org.gnome.desktop.interface color-scheme prefer-dark
-gsettings set org.gnome.desktop.interface icon-theme elementary-xfce-dark
-swaybg -c '#12343b' &
-waybar &
-mako &
-lxpolkit &
-e406-guida &
-EOF
-cat > $L/rc.xml <<'EOF'
-<?xml version="1.0"?>
-<labwc_config>
-  <core><gap>0</gap></core>
-  <theme><cornerRadius>0</cornerRadius><icon>elementary-xfce-dark</icon></theme>
-  <keyboard>
-    <default />
-    <keybind key="W-h"><action name="Execute" command="e406-guida" /></keybind>
-    <keybind key="W-Return"><action name="Execute" command="foot" /></keybind>
-    <keybind key="W-d"><action name="Execute" command="wofi --show drun --allow-images" /></keybind>
-    <keybind key="W-b"><action name="Execute" command="firefox-esr" /></keybind>
-    <keybind key="W-l"><action name="Execute" command="swaylock -c 000000" /></keybind>
-    <keybind key="XF86AudioRaiseVolume"><action name="Execute" command="wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+" /></keybind>
-    <keybind key="XF86AudioLowerVolume"><action name="Execute" command="wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-" /></keybind>
-    <keybind key="XF86AudioMute"><action name="Execute" command="wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle" /></keybind>
-    <keybind key="XF86MonBrightnessUp"><action name="Execute" command="brightnessctl set +10%" /></keybind>
-    <keybind key="XF86MonBrightnessDown"><action name="Execute" command="brightnessctl set 10%-" /></keybind>
-  </keyboard>
-</labwc_config>
-EOF
-cat > $L/menu.xml <<'EOF'
-<?xml version="1.0"?>
+# Rice "LabWC Alpine Netbook" di Riccardo Palombo (licenza MIT), a una versione fissata
+RICE_SHA=cbe6a9bef2911f6d9d9996eda69af9c738500ece
+git init -q rice
+git -C rice fetch -q --depth 1 https://github.com/RiccardoPP/dotfiles "$RICE_SHA"
+git -C rice checkout -q FETCH_HEAD
+R=rice/LabWC-Alpine-Netbook
+SKEL=$INC/etc/skel
+cp -r $R/home/.config/. $SKEL/.config/
+mkdir -p $SKEL/{.themes,.icons,.fonts,pics/screenshot,note} $INC/usr/share/doc/e406-rice
+cp $R/home/pics/*.png $SKEL/pics/
+tar xf $R/WhiteSur-Light.tar.xz -C $SKEL/.themes/
+tar xzf $R/Haiku.gz -C $SKEL/.icons/
+unzip -q $R/ohsnap.zip -d $SKEL/.fonts/
+cp rice/LICENSE $INC/usr/share/doc/e406-rice/LICENSE
+rm -rf $SKEL/.config/waybar/{modules,config_top,style_top.css}
+rm -f $SKEL/.config/scripts/waybar_{top,bottom}.sh
+chmod +x $SKEL/.config/scripts/*
+
+# Adattamenti per Debian e per l'E406SA
+C=$SKEL/.config
+sed -i -e 's|^XCURSOR_THEME=.*|XCURSOR_THEME=Adwaita|' -e 's|^BROWSER=firefox$|BROWSER=firefox-esr|' $C/labwc/environment
+
+sed -i -e '/cursor-theme/d' \
+  -e 's|^swaybg -i pics/wool-linux.png -m center|swaybg -i "$HOME/pics/wool-linux.png" -m fill|' \
+  -e "s|'sudo zzz'|'systemctl suspend'|" $C/labwc/autostart
+printf 'lxpolkit &\ne406-guida &\n' >> $C/labwc/autostart
+
+sed -i -e 's|XF86_Audio|XF86Audio|g' -e 's|XF86_MonBrightness|XF86MonBrightness|g' \
+  -e 's|amixer sset Master 5%-|wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-|' \
+  -e 's|amixer sset Master 5%+|wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+|' \
+  -e 's|amixer sset Master toggle|wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle|' \
+  -e 's|identifier="Firefox"|identifier="firefox*"|' \
+  -e 's|<keybind key="W-Tab">|<keybind key="W-h"><action name="Execute" command="e406-guida"/></keybind>\n    &|' \
+  $C/labwc/rc.xml
+
+cat > $C/labwc/menu.xml <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
 <openbox_menu>
-  <menu id="root-menu" label="Menu">
-    <item label="Guida e scorciatoie" icon="help-browser"><action name="Execute" command="e406-guida" /></item>
-    <item label="Firefox" icon="firefox-esr"><action name="Execute" command="firefox-esr" /></item>
-    <item label="Discord" icon="internet-group-chat"><action name="Execute" command="firefox-esr https://discord.com/app" /></item>
-    <item label="File" icon="system-file-manager"><action name="Execute" command="thunar" /></item>
-    <item label="Terminale" icon="utilities-terminal"><action name="Execute" command="foot" /></item>
-    <item label="Rete" icon="network-wireless"><action name="Execute" command="foot nmtui" /></item>
-    <item label="Audio" icon="audio-volume-high"><action name="Execute" command="pavucontrol" /></item>
-    <separator />
-    <item label="Installa sul computer" icon="system-software-install"><action name="Execute" command="e406-installa" /></item>
-    <separator />
-    <item label="Esci" icon="system-log-out"><action name="Exit" /></item>
-    <item label="Riavvia" icon="system-reboot"><action name="Execute" command="systemctl reboot" /></item>
-    <item label="Spegni" icon="system-shutdown"><action name="Execute" command="systemctl poweroff" /></item>
+<menu id="root-menu" label="root-menu">
+  <item label="Logout"><action name="Execute"><command>labwc --exit</command></action></item>
+  <item label="Suspend"><action name="Execute"><command>systemctl suspend</command></action></item>
+  <item label="Restart"><action name="Execute"><command>systemctl reboot</command></action></item>
+  <item label="Shutdown"><action name="Execute"><command>systemctl poweroff</command></action></item>
+  <separator/>
+  <menu id="Power" label="Tool">
+    <item label="File"><action name="Execute"><command>pcmanfm</command></action></item>
+    <item label="Browser"><action name="Execute"><command>firefox-esr</command></action></item>
+    <item label="Discord"><action name="Execute"><command>firefox-esr https://discord.com/app</command></action></item>
+    <item label="Terminal"><action name="Execute"><command>foot</command></action></item>
+    <item label="Audio"><action name="Execute"><command>pavucontrol</command></action></item>
   </menu>
+  <separator/>
+  <item label="Rete"><action name="Execute"><command>foot nmtui</command></action></item>
+  <item label="Guida"><action name="Execute"><command>e406-guida</command></action></item>
+  <item label="Installa sul computer"><action name="Execute"><command>e406-installa</command></action></item>
+</menu>
 </openbox_menu>
 EOF
-cat > $L/themerc-override <<'EOF'
-border.width: 2
-window.active.border.color: #4a4f58
-window.inactive.border.color: #33363d
-window.active.title.bg.color: #1f4e79
-window.active.label.text.color: #ffffff
-window.inactive.title.bg.color: #2b2e34
-window.inactive.label.text.color: #9a9ea6
-window.active.button.unpressed.image.color: #ffffff
-window.inactive.button.unpressed.image.color: #9a9ea6
-menu.border.width: 1
-menu.border.color: #4a4f58
-menu.items.bg.color: #2b2e34
-menu.items.text.color: #e6e6e6
-menu.items.active.bg.color: #1f4e79
-menu.items.active.text.color: #ffffff
-menu.separator.color: #4a4f58
-EOF
 
-# Lanciatore e notifiche scuri (wofi segue il tema GTK scuro)
-mkdir -p $INC/etc/skel/.config/{mako,gtk-3.0}
-printf 'background-color=#2b2e34\ntext-color=#e6e6e6\nborder-color=#4a4f58\nborder-size=2\ndefault-timeout=5000\n' > $INC/etc/skel/.config/mako/config
-printf '[Settings]\ngtk-application-prefer-dark-theme=1\ngtk-icon-theme-name=elementary-xfce-dark\n' > $INC/etc/skel/.config/gtk-3.0/settings.ini
+sed -i -e 's|sudo reboot -i|systemctl reboot|' -e 's|sudo poweroff -i|systemctl poweroff|' \
+  -e 's|sudo zzz|systemctl suspend|' $C/scripts/tofi-power.sh
 
-W=$INC/etc/skel/.config/waybar
-cat > $W/config <<'EOF'
-{
-  "layer": "top",
-  "position": "bottom",
-  "height": 32,
-  "modules-left": ["custom/start", "custom/firefox", "custom/files", "custom/terminal", "wlr/taskbar"],
-  "modules-right": ["tray", "network", "wireplumber", "battery", "clock"],
-  "custom/start": { "format": "  Applicazioni", "on-click": "wofi --show drun --allow-images", "tooltip": false },
-  "custom/firefox": { "format": "", "on-click": "firefox-esr", "tooltip-format": "Firefox" },
-  "custom/files": { "format": "", "on-click": "thunar", "tooltip-format": "File" },
-  "custom/terminal": { "format": "", "on-click": "foot", "tooltip-format": "Terminale" },
-  "wlr/taskbar": { "format": "{icon} {title:.18}", "icon-theme": "elementary-xfce-dark", "icon-size": 16, "on-click": "minimize-raise" },
-  "network": { "format-wifi": "  {signalStrength}%", "format-ethernet": "", "format-disconnected": "  No rete", "on-click": "foot nmtui" },
-  "wireplumber": { "format": "  {volume}%", "format-muted": "  Muto", "on-click": "pavucontrol" },
-  "battery": { "format": "  {capacity}%" },
-  "clock": { "format": "  {:%H:%M}", "tooltip-format": "{:%d/%m/%Y}" }
-}
-EOF
-cat > $W/style.css <<'EOF'
-* { font-family: "DejaVu Sans", "Font Awesome 6 Free", "Font Awesome 5 Free", "FontAwesome"; font-size: 12px; border-radius: 0; min-height: 0; }
-window#waybar { background: #2b2e34; color: #e6e6e6; border-top: 2px solid #4a4f58; }
-#custom-start, #custom-firefox, #custom-files, #custom-terminal, #taskbar button {
-  background: #353941; color: #e6e6e6; padding: 2px 9px; margin: 3px 2px;
-  border: 2px solid; border-color: #5a606b #17181c #17181c #5a606b; }
-#taskbar button.active { background: #1f4e79; border-color: #17181c #5a606b #5a606b #17181c; }
-#custom-start { font-weight: bold; }
-#tray, #network, #wireplumber, #battery, #clock { padding: 0 9px; }
-EOF
+sed -i -e 's|"on-click": "sudo nmcli networking.*$|"on-click": "foot nmtui"|' \
+  -e 's|"on-click-right": "foot sudo nmtui",|"on-click-right": "foot nmtui",|' \
+  -e 's|^\([[:space:]]*\)"Firefox": \(.*\)$|&\n\1"Firefox ESR": \2|' $C/waybar/config
+sed -i 's|font-family: Misc Ohsnap, Font Awesome;|font-family: Misc Ohsnap, Font Awesome, FontAwesome;|' $C/waybar/style.css
 
-# Ferma la compilazione se il tema di icone non c'e'
-cat > config/hooks/normal/0200-icone.hook.chroot <<'EOF'
+# Ferma la compilazione se manca un programma usato dalla rice
+cat > config/hooks/normal/0200-rice.hook.chroot <<'EOF'
 #!/bin/sh
 set -e
-test -f /usr/share/icons/elementary-xfce-dark/index.theme
+for c in labwc waybar tofi tofi-drun foot swaybg mako swayidle gammastep pcmanfm wordgrinder notify-send grim; do
+    command -v "$c" >/dev/null || { echo "Manca il programma $c"; exit 1; }
+done
 EOF
-chmod +x config/hooks/normal/0200-icone.hook.chroot
+chmod +x config/hooks/normal/0200-rice.hook.chroot
 
 cat > config/hooks/normal/0100-servizi.hook.chroot <<'EOF'
 #!/bin/sh
