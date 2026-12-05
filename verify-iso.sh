@@ -37,16 +37,17 @@ errore () {
     errori=$((errori + 1))
 }
 
-# I percorsi elencati da unsquashfs sono relativi alla radice dell'immagine.
+# unsquashfs -ll elenca i percorsi con il prefisso della cartella di estrazione
+# ("squashfs-root/etc/..."): lo togliamo prima di confrontare.
 esiste () {
     printf '%s\n' "$LISTA" | awk -v p="$1" '
-        { for (i = 1; i <= NF; i++) if ($i == p) { trovato = 1; exit } }
+        { for (i = 1; i <= NF; i++) { f = $i; sub(/^squashfs-root\//, "", f); if (f == p) { trovato = 1; exit } } }
         END { exit !trovato }' || errore "manca $1"
 }
 
 non_esiste () {
     printf '%s\n' "$LISTA" | awk -v p="$1" '
-        { for (i = 1; i <= NF; i++) if ($i == p) { trovato = 1; exit } }
+        { for (i = 1; i <= NF; i++) { f = $i; sub(/^squashfs-root\//, "", f); if (f == p) { trovato = 1; exit } } }
         END { exit trovato }' || errore "non dovrebbe esserci $1"
 }
 
@@ -60,7 +61,9 @@ unita_abilitata () {
         {
             if ($0 !~ /\.wants\//) next
             for (i = 1; i <= NF; i++) {
-                n = split($i, pezzi, "/")
+                f = $i
+                sub(/^squashfs-root\//, "", f)
+                n = split(f, pezzi, "/")
                 if (pezzi[n] == u) { trovato = 1; exit }
             }
         }
@@ -130,7 +133,13 @@ contiene lib/live/config/2000-e406-orologio 'Acquire::Check-Date "false";'
 # 3. Senza la suite di sicurezza nei sorgenti apt gli aggiornamenti automatici
 #    non applicherebbero niente, senza dire nulla
 sorgenti=$(printf '%s\n' "$LISTA" | awk '
-    { for (i = 1; i <= NF; i++) if ($i ~ /^etc\/apt\/sources\.list/) print $i }' | sort -u)
+    {
+        for (i = 1; i <= NF; i++) {
+            f = $i
+            sub(/^squashfs-root\//, "", f)
+            if (f ~ /^etc\/apt\/sources\.list/) print f
+        }
+    }' | sort -u)
 [ -n "$sorgenti" ] || errore "nessun file di sorgenti apt nell'immagine"
 con_sicurezza=0
 for f in $sorgenti; do
