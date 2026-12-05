@@ -54,4 +54,4 @@ La ISO si trova nella cartella `e406-build`. Per rigenerarla, prima rinomina o r
 
 Aspetto e configurazione: [rice LabWC Alpine Netbook di Riccardo Palombo](https://github.com/RiccardoPP/dotfiles) ([video](https://youtu.be/-sMsHLxLWgs)), licenza MIT, scaricata durante la compilazione a una versione fissata. La licenza è inclusa nella ISO in `/usr/share/doc/e406-rice/`.
 
-Differenze dall'originale: Debian al posto di Alpine (comandi di spegnimento, sospensione e audio), sfondo adattato allo schermo, cursore Adwaita, niente menu VPN né modulo crypto, aggiunte guida, Discord web e installer.
+Differenze dall'originale: Debian al posto di Alpine (comandi di spegnimento, sospensione e audio), sfondo adattato allo schermo, cursore Adwaita, niente menu VPN né modulo crypto, aggiunte guida, Discord web e installer. Inclusi anche TLP (risparmio energetico) e mpv (video, dal menu Tool).

@@ -36,6 +36,7 @@ pipewire-audio wireplumber rtkit pavucontrol
 labwc xwayland waybar tofi foot swaybg mako-notifier
 swayidle gammastep brightnessctl grim slurp wlr-randr libnotify-bin
 pcmanfm imv micro wordgrinder-ncurses bash-completion procps
+tlp mpv
 xdg-utils xdg-desktop-portal-wlr xdg-desktop-portal-gtk
 gvfs udisks2 nano ca-certificates yad
 fonts-font-awesome fonts-jetbrains-mono fonts-terminus-otb
@@ -183,6 +184,7 @@ cat > $C/labwc/menu.xml <<'EOF'
     <item label="Discord"><action name="Execute"><command>firefox-esr https://discord.com/app</command></action></item>
     <item label="Terminal"><action name="Execute"><command>foot</command></action></item>
     <item label="Audio"><action name="Execute"><command>pavucontrol</command></action></item>
+    <item label="Video"><action name="Execute"><command>mpv --player-operation-mode=pseudo-gui</command></action></item>
   </menu>
   <separator/>
   <item label="Rete"><action name="Execute"><command>foot nmtui</command></action></item>
@@ -200,11 +202,15 @@ sed -i -e 's|"on-click": "sudo nmcli networking.*$|"on-click": "foot nmtui"|' \
   -e 's|^\([[:space:]]*\)"Firefox": \(.*\)$|&\n\1"Firefox ESR": \2|' $C/waybar/config
 sed -i 's|font-family: Misc Ohsnap, Font Awesome;|font-family: Misc Ohsnap, Font Awesome, FontAwesome;|' $C/waybar/style.css
 
+# mpv: decodifica video sulla GPU, profilo leggero
+mkdir -p $C/mpv
+printf 'hwdec=vaapi\nprofile=fast\n' > $C/mpv/mpv.conf
+
 # Ferma la compilazione se manca un programma usato dalla rice
 cat > config/hooks/normal/0200-rice.hook.chroot <<'EOF'
 #!/bin/sh
 set -e
-for c in labwc waybar tofi tofi-drun foot swaybg mako swayidle gammastep pcmanfm wordgrinder notify-send grim; do
+for c in labwc waybar tofi tofi-drun foot swaybg mako swayidle gammastep pcmanfm wordgrinder notify-send grim mpv tlp; do
     command -v "$c" >/dev/null || { echo "Manca il programma $c"; exit 1; }
 done
 EOF
@@ -213,7 +219,7 @@ chmod +x config/hooks/normal/0200-rice.hook.chroot
 cat > config/hooks/normal/0100-servizi.hook.chroot <<'EOF'
 #!/bin/sh
 set -e
-systemctl enable NetworkManager.service fstrim.timer
+systemctl enable NetworkManager.service fstrim.timer tlp.service
 EOF
 chmod +x config/hooks/normal/0100-servizi.hook.chroot
 
