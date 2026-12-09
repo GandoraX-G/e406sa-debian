@@ -457,17 +457,17 @@ button:hover {
     padding: 0 6px;
 }
 
-#network.disconnected,
-#network.disabled {
-    color: #5f5f57;
-}
+/* Stato della barra con i colori della rice: crema #FFFACD, giallo #FFCD1C,
+   viola #281733, nero. Contrasti sul testo: nero su giallo 14:1, nero su
+   rosso 5,2:1, crema su viola 16:1. Prima c'erano un grigio e un rosso fuori
+   palette (#5f5f57, #B00020).
+   Sono blocchi su una riga perche' l'hook 0200 e verify-iso.sh li cercano
+   come testo esatto. */
+#network.disconnected, #network.disabled { background-color: #281733; color: #FFFACD; }
 
-#battery.warning:not(.charging) {
-    color: #8a4b00;
-}
+#battery.warning:not(.charging) { background-color: #FFCD1C; color: #000000; }
 
-#battery.critical:not(.charging) {
-    color: #B00020;
+#battery.critical:not(.charging) { background-color: #FF0000; color: #000000;
     animation-name: blink;
     animation-duration: 1s;
     animation-timing-function: linear;
@@ -477,7 +477,8 @@ button:hover {
 
 @keyframes blink {
     to {
-        color: #000000;
+        background-color: #000000;
+        color: #FFFACD;
     }
 }
 
@@ -661,6 +662,9 @@ controlla "$D/waybar/config"        '"format-wifi": "WIFI"'
 controlla "$D/waybar/config"        '"format": "BAT {capacity}%"'
 controlla "$D/waybar/config"        '"format": "{:%d/%m %H:%M}"'
 controlla "$D/waybar/style.css"     'font-family: "JetBrains Mono"'
+controlla "$D/waybar/style.css"     '#network.disconnected, #network.disabled { background-color: #281733; color: #FFFACD; }'
+controlla "$D/waybar/style.css"     '#battery.warning:not(.charging) { background-color: #FFCD1C; color: #000000; }'
+controlla "$D/waybar/style.css"     '#battery.critical:not(.charging) { background-color: #FF0000; color: #000000;'
 controlla "$D/mako/config"          'font=JetBrains Mono 10'
 controlla "$D/labwc/menu.xml"       'id="client-menu"'
 controlla "$D/labwc/menu.xml"       'Spegni il computer'
