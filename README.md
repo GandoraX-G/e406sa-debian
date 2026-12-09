@@ -78,6 +78,15 @@ e406-aggiorna --prova e406.iso   # mostra cosa cambierebbe
 e406-aggiorna e406.iso          # copia, con backup in ~/e406-backup-DATA/
 ```
 
+Su un sistema installato prima di questo script, senza `e406-aggiorna` in `/usr/local/bin`, scarica il repository e lancialo da li':
+
+```bash
+git clone https://github.com/GandoraX-G/e406sa-debian
+cd e406sa-debian
+bash e406-aggiorna.sh --prova ~/Scaricati/e406.iso
+bash e406-aggiorna.sh ~/Scaricati/e406.iso
+```
+
 Copia barra, menu, notifiche, launcher, guida, sysctl, zram, journald, policy di Firefox e configurazione di apt; non tocca `rc.xml`, `autostart`, foot né i file personali. I pacchetti nuovi (per esempio `earlyoom`) restano da installare con `apt`.
 
 ## Comandi
