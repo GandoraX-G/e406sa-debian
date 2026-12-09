@@ -69,6 +69,17 @@ sudo apt update && sudo apt upgrade
 
 La configurazione è in `/etc/apt/apt.conf.d/50unattended-upgrades` (cosa aggiornare) e `/etc/apt/apt.conf.d/20auto-upgrades` (quando).
 
+## Aggiornare un sistema già installato
+
+La ISO installa da zero, non aggiorna: per portare su un sistema esistente i file dell'interfaccia e di sistema di una ISO nuova c'è `e406-aggiorna`, incluso nell'immagine in `/usr/local/bin/`.
+
+```bash
+e406-aggiorna --prova e406.iso   # mostra cosa cambierebbe
+e406-aggiorna e406.iso          # copia, con backup in ~/e406-backup-DATA/
+```
+
+Copia barra, menu, notifiche, launcher, guida, sysctl, zram, journald, policy di Firefox e configurazione di apt; non tocca `rc.xml`, `autostart`, foot né i file personali. I pacchetti nuovi (per esempio `earlyoom`) restano da installare con `apt`.
+
 ## Comandi
 
 | Tasti | Azione |

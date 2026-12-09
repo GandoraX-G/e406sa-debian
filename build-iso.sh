@@ -189,6 +189,10 @@ exec sudo -E calamares
 EOF
 chmod 755 $INC/usr/local/bin/e406-installa
 
+# Aggiornamento di un'installazione gia' fatta da una ISO nuova, senza
+# reinstallare: copia interfaccia e file di sistema, con backup.
+install -m 755 ../e406-aggiorna.sh $INC/usr/local/bin/e406-aggiorna
+
 # Avvio grafico dal primo terminale, senza display manager
 cat > $INC/etc/profile.d/zz-labwc.sh <<'EOF'
 if [ -z "${WAYLAND_DISPLAY:-}" ] && [ "$(tty)" = "/dev/tty1" ]; then

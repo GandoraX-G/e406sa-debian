@@ -177,6 +177,7 @@ for f in \
     etc/firefox-esr/policies/policies.json \
     usr/local/bin/e406-guida \
     usr/local/bin/e406-installa \
+    usr/local/bin/e406-aggiorna \
     usr/local/share/e406-guida.txt \
     usr/bin/labwc \
     usr/bin/foot \
