@@ -148,7 +148,9 @@ SCORCIATOIE (Super = tasto Windows)
   Super + P             Schermata (screenshot)
 
 LA BARRA IN BASSO
-  a sinistra            Finestre aperte: clic per ridurle o riaprirle
+  a sinistra            Finestre aperte: clic per ridurle o riaprirle.
+                        Il titolo è tagliato: col mouse sul bottone
+                        vedi nome del programma e titolo intero.
   DIARIO                Blocco note a tutto schermo
   CALDO / NEUTRO        Colore dello schermo: clic per cambiarlo
   WIFI                  Rete: clic apre la configurazione
