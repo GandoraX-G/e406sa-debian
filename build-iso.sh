@@ -339,7 +339,7 @@ cat > $C/waybar/config <<'EOF'
         "icon-theme": "Haiku",
         "on-click": "minimize-raise",
         "on-click-middle": "close",
-        "tooltip-format": "{title}"
+        "tooltip-format": "{name}: {title}"
     },
 
     "custom/write": {
