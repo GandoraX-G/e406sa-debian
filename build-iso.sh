@@ -324,7 +324,7 @@ chmod 755 $C/scripts/gammastep.sh
 # non c'e' e diventavano quadratini.
 # Il taskbar non ha un'opzione max-length in waybar 0.12: la lunghezza si
 # limita nella stringa di formato. Mostriamo il titolo della finestra tagliato
-# a 18 caratteri ({title:.18}); il titolo intero resta nel tooltip.
+# a 14 caratteri ({title:.14}); il titolo intero resta nel tooltip.
 cat > $C/waybar/config <<'EOF'
 {
     "layer": "bottom",
@@ -336,7 +336,7 @@ cat > $C/waybar/config <<'EOF'
     "modules-right": ["custom/write", "custom/gammastep", "network", "battery", "clock"],
 
     "wlr/taskbar": {
-        "format": "{title:.18}",
+        "format": "{title:.14}",
         "icon-size": 18,
         "icon-theme": "Haiku",
         "on-click": "minimize-raise",
@@ -657,7 +657,7 @@ controlla "$D/scripts/tofi-power.sh" 'Esci dalla sessione'
 controlla "$D/scripts/gammastep.sh"   'CALDO'
 
 # Etichette della barra e voci del menu: testi, non icone di font esterni
-controlla "$D/waybar/config"        '"format": "{title:.18}"'
+controlla "$D/waybar/config"        '"format": "{title:.14}"'
 controlla "$D/waybar/config"        '"sort-by-app-id": true'
 controlla "$D/waybar/config"        '"format": "DIARIO"'
 controlla "$D/waybar/config"        '"format-wifi": "WIFI"'

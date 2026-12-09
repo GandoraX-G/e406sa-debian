@@ -124,7 +124,7 @@ contiene etc/skel/.config/labwc/autostart 'wool-linux.png'
 contiene etc/skel/.config/labwc/menu.xml 'e406-installa'
 
 # 1d. Interfaccia: etichette di testo al posto delle icone di font esterni
-contiene etc/skel/.config/waybar/config '"format": "{title:.18}"'
+contiene etc/skel/.config/waybar/config '"format": "{title:.14}"'
 contiene etc/skel/.config/waybar/config '"tooltip-format": "{name}: {title}"'
 contiene etc/skel/.config/waybar/config '"sort-by-app-id": true'
 contiene etc/skel/.config/waybar/config '"format": "DIARIO"'
