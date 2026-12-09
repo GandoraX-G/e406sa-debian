@@ -112,4 +112,14 @@ Differenze dall'originale: Debian al posto di Alpine (comandi di spegnimento, so
 
 Barra, menu, notifiche e lanciatore hanno testi in italiano e nessuna icona presa da font che l'immagine non ha: al loro posto ci sono parole (`DIARIO`, `WIFI`, `BAT 87%`, `CALDO`/`NEUTRO`). Le icone Unicode private della rice originale dipendevano dal font Ohsnap e senza di esso diventavano quadratini; ogni etichetta ora usa JetBrains Mono o DejaVu Sans, che sono sempre presenti.
 
+Il tema scuro si attiva dal terminale, e si annulla allo stesso modo:
+
+```bash
+e406-tema scuro    # barra, menu, notifiche e lanciatore viola scuro
+e406-tema chiaro   # torna ai colori della rice
+e406-tema stato    # dice quale tema e' attivo
+```
+
+Cambiano barra, menu del desktop e delle finestre, notifiche, lanciatore e tema GTK (`~/.config/gtk-3.0/settings.ini`). Non cambiano il terminale, che usa gia' la palette scura `monokai-stone`, e lo sfondo del desktop. Le regole scure della barra stanno in fondo a `style.css`, fra `/* e406-tema scuro: inizio */` e `/* e406-tema scuro: fine */`: `e406-tema chiaro` toglie quel blocco. Se il tema scuro e' attivo, `e406-aggiorna` lo rimette dopo aver copiato i file nuovi.
+
 La build si ferma se in uno di questi file compare un carattere non ASCII: e' il modo piu' semplice per accorgersi che un glifo e' tornato dentro. Il testo della guida e' escluso, li' gli accenti sono voluti.

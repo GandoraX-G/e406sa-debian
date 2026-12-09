@@ -33,6 +33,7 @@ Copia in ~/.config: waybar, mako, menu di labwc, themerc-override, tofi e
 gli script del progetto. Copia in /etc: sysctl, zram, journald, policy di
 Firefox e configurazione di apt. Poi riavvia la barra e ricarica labwc.
 Ogni file sostituito finisce in ~/e406-backup-DATA/.
+Se il tema scuro (e406-tema) era attivo, resta attivo.
 EOF
 }
 
@@ -162,6 +163,14 @@ aggiorna () {
     COPIE=$((COPIE + 1))
 }
 
+# Lo script copia i file dell'interfaccia chiari: se il tema scuro era
+# attivo va rimesso, altrimenti un aggiornamento lo spegnerebbe.
+SCURO=0
+if [ -f "$HOME/.config/waybar/style.css" ] \
+    && grep -qF 'e406-tema scuro: inizio' "$HOME/.config/waybar/style.css"; then
+    SCURO=1
+fi
+
 nota ""
 nota "Interfaccia (~/.config):"
 for f in \
@@ -183,6 +192,7 @@ done
 SISTEMA=(
     usr/local/share/e406-guida.txt
     usr/local/bin/e406-guida
+    usr/local/bin/e406-tema
     etc/sysctl.d/99-emmc.conf
     etc/sysctl.d/99-zram.conf
     etc/systemd/zram-generator.conf
@@ -208,6 +218,11 @@ fi
 if [ "$COPIE" -eq 0 ]; then
     nota "Niente da aggiornare: i file sono gia' quelli della ISO."
     exit 0
+fi
+
+if [ "$SCURO" -eq 1 ] && command -v e406-tema >/dev/null 2>&1; then
+    e406-tema scuro --senza-ricarica >/dev/null \
+        || nota "  tema scuro non riapplicato: lancia e406-tema scuro"
 fi
 
 if [ "$BACKUP" -eq 1 ]; then

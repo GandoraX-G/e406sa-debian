@@ -110,6 +110,7 @@ for f in \
     etc/skel/.themes/WhiteSur-Light \
     etc/skel/.icons/Haiku \
     etc/skel/.fonts/ohsnap \
+    usr/local/bin/e406-tema \
     usr/share/doc/e406-rice/LICENSE
 do
     esiste "$f"
@@ -143,6 +144,13 @@ contiene etc/skel/.config/labwc/themerc-override 'menu.items.active.text.color: 
 contiene etc/skel/.config/tofi/config 'selection-background = #FFFACD'
 contiene etc/skel/.config/tofi/config_power_bottom 'selection-background = #281733'
 contiene usr/local/share/e406-guida.txt 'LA BARRA IN BASSO'
+contiene usr/local/share/e406-guida.txt 'e406-tema scuro'
+
+# 1e. Tema scuro a richiesta: lo script deve portare le regole scure, e i
+# colori chiari devono restare scritti nei file (il chiaro e' il predefinito).
+contiene usr/local/bin/e406-tema 'e406-tema scuro: inizio'
+contiene usr/local/bin/e406-tema 'background-color: #281733'
+contiene usr/local/bin/e406-tema "menu.items.bg.color '#281733'"
 
 # Un carattere non ASCII in questi file e' un glifo di un font che non c'e'
 # (o un accento scritto male): sulla barra diventa un quadratino.

@@ -163,6 +163,9 @@ COME SI USA
   - Per installare: menu > Installa sul computer.
   - Wi-Fi: menu > Rete.
   - Dopo 10 minuti di inattività il PC va in sospensione.
+  - Tema scuro: dal terminale scrivi e406-tema scuro. Con
+    e406-tema chiaro torni ai colori crema della rice. Cambiano
+    barra, menu, notifiche e lanciatore, non lo sfondo.
 
 PER NON RALLENTARE IL PC
   - Tieni aperte poche schede (2 o 3).
@@ -192,6 +195,10 @@ chmod 755 $INC/usr/local/bin/e406-installa
 # Aggiornamento di un'installazione gia' fatta da una ISO nuova, senza
 # reinstallare: copia interfaccia e file di sistema, con backup.
 install -m 755 ../e406-aggiorna.sh $INC/usr/local/bin/e406-aggiorna
+
+# Tema scuro a richiesta: aggiunge o toglie le regole scure di barra, menu,
+# notifiche e lanciatore. Il tema chiaro resta quello predefinito.
+install -m 755 ../e406-tema.sh $INC/usr/local/bin/e406-tema
 
 # Avvio grafico dal primo terminale, senza display manager
 cat > $INC/etc/profile.d/zz-labwc.sh <<'EOF'
@@ -675,6 +682,13 @@ controlla "$D/mako/config"          'font=JetBrains Mono 10'
 controlla "$D/labwc/menu.xml"       'id="client-menu"'
 controlla "$D/labwc/menu.xml"       'Spegni il computer'
 controlla "$D/tofi/config_power_bottom" 'Vuoi davvero uscire?'
+
+# Tema scuro: e406-tema aggiunge le regole scure in fondo a style.css e
+# cambia i colori di menu, notifiche e lanciatore. Il blocco deve esserci,
+# altrimenti "e406-tema scuro" non farebbe niente.
+[ -x /usr/local/bin/e406-tema ] || { echo "Manca /usr/local/bin/e406-tema"; exit 1; }
+controlla /usr/local/bin/e406-tema 'e406-tema scuro: inizio'
+controlla /usr/local/bin/e406-tema 'background-color: #281733;'
 
 # Un byte fuori da ASCII in questi file vuol dire un glifo privato del font
 # della rice (o un accento scritto male): sulla barra diventa un quadratino.
