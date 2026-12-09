@@ -341,7 +341,8 @@ cat > $C/waybar/config <<'EOF'
         "icon-theme": "Haiku",
         "on-click": "minimize-raise",
         "on-click-middle": "close",
-        "tooltip-format": "{name}: {title}"
+        "tooltip-format": "{name}: {title}",
+        "sort-by-app-id": true
     },
 
     "custom/write": {
@@ -657,6 +658,7 @@ controlla "$D/scripts/gammastep.sh"   'CALDO'
 
 # Etichette della barra e voci del menu: testi, non icone di font esterni
 controlla "$D/waybar/config"        '"format": "{title:.18}"'
+controlla "$D/waybar/config"        '"sort-by-app-id": true'
 controlla "$D/waybar/config"        '"format": "DIARIO"'
 controlla "$D/waybar/config"        '"format-wifi": "WIFI"'
 controlla "$D/waybar/config"        '"format": "BAT {capacity}%"'
