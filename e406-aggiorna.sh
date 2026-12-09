@@ -30,7 +30,7 @@ Uso: e406-aggiorna [opzioni] [ISO]
   -h, --aiuto          questo testo
 
 Copia in ~/.config: waybar, mako, menu di labwc, themerc-override, tofi e
-gli script del progetto. Copia in /etc: sysctl, zram, journald, policy di
+gli script del progetto, piu' lo sfondo scuro in ~/pics. Copia in /etc: sysctl, zram, journald, policy di
 Firefox e configurazione di apt. Poi riavvia la barra e ricarica labwc.
 Ogni file sostituito finisce in ~/e406-backup-DATA/.
 Se il tema scuro (e406-tema) era attivo, resta attivo.
@@ -187,6 +187,9 @@ for f in \
 do
     aggiorna "$RADICE/etc/skel/$f" "$HOME/$f" "$BAK/$f"
 done
+
+# Sfondo scuro del tema; e406-tema lo mette al posto di quello chiaro
+aggiorna "$RADICE/etc/skel/pics/wool-scuro.png" "$HOME/pics/wool-scuro.png" "$BAK/pics/wool-scuro.png"
 
 # Questi hanno lo stesso percorso nella ISO e sul sistema: /piu' il nome
 SISTEMA=(

@@ -164,8 +164,8 @@ COME SI USA
   - Wi-Fi: menu > Rete.
   - Dopo 10 minuti di inattività il PC va in sospensione.
   - Tema scuro: dal terminale scrivi e406-tema scuro. Con
-    e406-tema chiaro torni ai colori crema della rice. Cambiano
-    barra, menu, notifiche e lanciatore, non lo sfondo.
+    e406-tema chiaro torni ai colori della rice. Cambiano barra,
+    menu, notifiche, lanciatore e sfondo.
 
 PER NON RALLENTARE IL PC
   - Tieni aperte poche schede (2 o 3).
@@ -217,6 +217,9 @@ SKEL=$INC/etc/skel
 cp -r $R/home/.config/. $SKEL/.config/
 mkdir -p $SKEL/{.themes,.icons,.fonts,pics/screenshot,note} $INC/usr/share/doc/e406-rice
 cp $R/home/pics/*.png $SKEL/pics/
+# Sfondo scuro per e406-tema: la stessa trama della rice con i colori scuri
+# della barra. Il file e' nel repository, non nella rice.
+install -m 644 ../sfondo-scuro.png $SKEL/pics/wool-scuro.png
 tar xf $R/WhiteSur-Light.tar.xz -C $SKEL/.themes/
 tar xzf $R/Haiku.gz -C $SKEL/.icons/
 unzip -q $R/ohsnap.zip -d $SKEL/.fonts/
@@ -689,6 +692,13 @@ controlla "$D/tofi/config_power_bottom" 'Vuoi davvero uscire?'
 [ -x /usr/local/bin/e406-tema ] || { echo "Manca /usr/local/bin/e406-tema"; exit 1; }
 controlla /usr/local/bin/e406-tema 'e406-tema scuro: inizio'
 controlla /usr/local/bin/e406-tema 'background-color: #281733;'
+
+# Sfondo scuro: senza questo file "e406-tema scuro" lascerebbe lo sfondo
+# chiaro. Il controllo legge i primi byte, cioe' la firma PNG.
+[ -f /etc/skel/pics/wool-scuro.png ] || { echo "Manca lo sfondo scuro pics/wool-scuro.png"; exit 1; }
+firma=$(head -c 8 /etc/skel/pics/wool-scuro.png | od -An -tx1 | tr -d ' \n')
+[ "$firma" = "89504e470d0a1a0a" ] || { echo "pics/wool-scuro.png non e' un PNG (firma $firma)"; exit 1; }
+controlla /usr/local/bin/e406-tema 'pics/wool-scuro.png'
 
 # Un byte fuori da ASCII in questi file vuol dire un glifo privato del font
 # della rice (o un accento scritto male): sulla barra diventa un quadratino.

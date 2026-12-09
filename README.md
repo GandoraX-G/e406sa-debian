@@ -120,6 +120,8 @@ e406-tema chiaro   # torna ai colori della rice
 e406-tema stato    # dice quale tema e' attivo
 ```
 
-Cambiano barra, menu del desktop e delle finestre, notifiche, lanciatore e tema GTK (`~/.config/gtk-3.0/settings.ini`). Non cambiano il terminale, che usa gia' la palette scura `monokai-stone`, e lo sfondo del desktop. Le regole scure della barra stanno in fondo a `style.css`, fra `/* e406-tema scuro: inizio */` e `/* e406-tema scuro: fine */`: `e406-tema chiaro` toglie quel blocco. Se il tema scuro e' attivo, `e406-aggiorna` lo rimette dopo aver copiato i file nuovi.
+Cambiano barra, menu del desktop e delle finestre, notifiche, lanciatore, tema GTK (`~/.config/gtk-3.0/settings.ini`) e sfondo del desktop. Non cambia il terminale, che usa gia' la palette scura `monokai-stone`.
+
+Per lo sfondo, `e406-tema scuro` sposta `~/pics/wool-linux.png` in `~/pics/wool-linux-chiaro.png` e mette al suo posto `~/pics/wool-scuro.png`: la stessa trama della rice, con i viola scuri della barra generati dallo script `scurisci` che ha prodotto il file. La riga `swaybg` di `autostart` non cambia, quindi lo sfondo scuro resta anche dopo un nuovo accesso; `e406-tema chiaro` rimette il file originale. Le regole scure della barra stanno in fondo a `style.css`, fra `/* e406-tema scuro: inizio */` e `/* e406-tema scuro: fine */`: `e406-tema chiaro` toglie quel blocco. Se il tema scuro e' attivo, `e406-aggiorna` lo rimette dopo aver copiato i file nuovi.
 
 La build si ferma se in uno di questi file compare un carattere non ASCII: e' il modo piu' semplice per accorgersi che un glifo e' tornato dentro. Il testo della guida e' escluso, li' gli accenti sono voluti.

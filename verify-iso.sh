@@ -107,6 +107,7 @@ for f in \
     etc/skel/.config/mpv/mpv.conf \
     etc/skel/.config/scripts/tofi-power.sh \
     etc/skel/pics/wool-linux.png \
+    etc/skel/pics/wool-scuro.png \
     etc/skel/.themes/WhiteSur-Light \
     etc/skel/.icons/Haiku \
     etc/skel/.fonts/ohsnap \
@@ -151,6 +152,8 @@ contiene usr/local/share/e406-guida.txt 'e406-tema scuro'
 contiene usr/local/bin/e406-tema 'e406-tema scuro: inizio'
 contiene usr/local/bin/e406-tema 'background-color: #281733'
 contiene usr/local/bin/e406-tema "menu.items.bg.color '#281733'"
+contiene usr/local/bin/e406-tema 'pics/wool-scuro.png'
+contiene usr/local/bin/e406-tema 'wool-linux-chiaro.png'
 
 # Un carattere non ASCII in questi file e' un glifo di un font che non c'e'
 # (o un accento scritto male): sulla barra diventa un quadratino.

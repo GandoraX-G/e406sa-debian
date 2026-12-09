@@ -19,6 +19,9 @@ MENU="$C/labwc/themerc-override"
 TOFI="$C/tofi/config"
 TOFI_POWER="$C/tofi/config_power_bottom"
 GTK="$C/gtk-3.0/settings.ini"
+SFONDO="$HOME/pics/wool-linux.png"
+SFONDO_SCURO="$HOME/pics/wool-scuro.png"
+SFONDO_CHIARO="$HOME/pics/wool-linux-chiaro.png"
 INIZIO='/* e406-tema scuro: inizio */'
 FINE='/* e406-tema scuro: fine */'
 SEGNO='# e406-tema'
@@ -28,16 +31,18 @@ uso () {
     cat <<'EOF'
 Uso: e406-tema [scuro|chiaro|stato] [--senza-ricarica]
 
-  scuro              barra, menu, notifiche e lanciatore con lo sfondo viola
-                     scuro #281733 e il testo crema #FFFACD
+  scuro              barra, menu, notifiche, lanciatore e sfondo del desktop
+                     con il viola scuro #281733 e il testo crema #FFFACD
   chiaro             torna ai colori della rice: sfondo crema #FFFACD e
                      testo nero
   stato              dice quale tema e' attivo
   --senza-ricarica   cambia i file e non riavvia la barra (serve agli script)
 
 Senza opzioni passa al tema opposto a quello attivo. Il terminale non cambia:
-foot usa gia' la palette scura monokai-stone. Lo sfondo del desktop resta
-quello della rice.
+foot usa gia' la palette scura monokai-stone.
+Lo sfondo scuro e' pics/wool-scuro.png, la trama della rice con i colori
+scuri; la versione chiara viene salvata in pics/wool-linux-chiaro.png la
+prima volta che passi al tema scuro.
 EOF
 }
 
@@ -124,6 +129,21 @@ css_togli () {
 
 # GTK: il file e' nostro solo se porta il segno sulla prima riga, cosi' non
 # sovrascriviamo una configurazione scritta dall'utente.
+# Sfondo del desktop: autostart lancia "swaybg -i ~/pics/wool-linux.png",
+# quindi si scambia il file, non la riga di autostart. Il file chiaro viene
+# salvato una volta sola: se lo sfondo e' gia' quello scuro non lo tocco.
+sfondo_scuro () {
+    [ -f "$SFONDO" ] && [ -f "$SFONDO_SCURO" ] || return 0
+    cmp -s "$SFONDO" "$SFONDO_SCURO" && return 0
+    [ -f "$SFONDO_CHIARO" ] || cp -a "$SFONDO" "$SFONDO_CHIARO"
+    cp -a "$SFONDO_SCURO" "$SFONDO"
+}
+
+sfondo_chiaro () {
+    [ -f "$SFONDO_CHIARO" ] || return 0
+    cp -a "$SFONDO_CHIARO" "$SFONDO"
+}
+
 gtk_scuro () {
     if [ -f "$GTK" ] && ! head -1 "$GTK" | grep -qF -- "$SEGNO"; then
         nota "  $GTK non e' di e406-tema: lo lascio com'e'"
@@ -181,6 +201,7 @@ scuro () {
         metti "$TOFI_POWER" selection-color '#000000'
     fi
 
+    sfondo_scuro
     gtk_scuro
 }
 
@@ -221,6 +242,7 @@ chiaro () {
         metti "$TOFI_POWER" selection-color '#FFFACD'
     fi
 
+    sfondo_chiaro
     gtk_chiaro
 }
 
@@ -231,6 +253,14 @@ ricarica () {
         sleep 1
         setsid waybar >/dev/null 2>&1 < /dev/null &
         nota "  barra riavviata"
+    fi
+    if pgrep -x swaybg >/dev/null 2>&1; then
+        pkill -x swaybg || true
+        sleep 1
+        if [ -f "$SFONDO" ]; then
+            setsid swaybg -i "$SFONDO" -m fill >/dev/null 2>&1 < /dev/null &
+            nota "  sfondo riavviato"
+        fi
     fi
     command -v makoctl >/dev/null 2>&1 && makoctl reload >/dev/null 2>&1 || true
     if pgrep -x labwc >/dev/null 2>&1; then
@@ -264,8 +294,10 @@ case $AZIONE in
     scuro)
         scuro
         ricarica
-        nota "Tema scuro: barra, menu, notifiche e lanciatore."
-        nota "Lo sfondo del desktop resta quello della rice (crema)."
+        nota "Tema scuro: barra, menu, notifiche, lanciatore e sfondo."
+        if [ ! -f "$SFONDO_SCURO" ]; then
+            nota "Manca pics/wool-scuro.png: lo sfondo resta quello chiaro."
+        fi
         nota "I programmi GTK gia' aperti cambiano colore al prossimo avvio:"
         nota "chiudili e riaprili, oppure esci dalla sessione e rientra."
         ;;
