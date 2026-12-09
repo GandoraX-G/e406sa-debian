@@ -123,6 +123,41 @@ contiene etc/skel/.config/labwc/rc.xml 'command="e406-guida"'
 contiene etc/skel/.config/labwc/autostart 'wool-linux.png'
 contiene etc/skel/.config/labwc/menu.xml 'e406-installa'
 
+# 1d. Interfaccia: etichette di testo al posto delle icone di font esterni
+contiene etc/skel/.config/waybar/config '"format": "DIARIO"'
+contiene etc/skel/.config/waybar/config '"format-wifi": "WIFI"'
+contiene etc/skel/.config/waybar/config '"format": "BAT {capacity}%"'
+contiene etc/skel/.config/waybar/style.css 'font-family: "JetBrains Mono"'
+contiene etc/skel/.config/mako/config 'font=JetBrains Mono 10'
+contiene etc/skel/.config/labwc/menu.xml 'id="client-menu"'
+contiene etc/skel/.config/labwc/menu.xml 'Spegni il computer'
+contiene etc/skel/.config/tofi/config_power_bottom 'Vuoi davvero uscire?'
+contiene etc/skel/.config/scripts/gammastep.sh 'CALDO'
+contiene etc/skel/.config/labwc/themerc-override 'menu.items.active.text.color: #000000'
+contiene etc/skel/.config/tofi/config 'selection-background = #FFFACD'
+contiene etc/skel/.config/tofi/config_power_bottom 'selection-background = #281733'
+contiene usr/local/share/e406-guida.txt 'LA BARRA IN BASSO'
+
+# Un carattere non ASCII in questi file e' un glifo di un font che non c'e'
+# (o un accento scritto male): sulla barra diventa un quadratino.
+solo_ascii () {
+    fuori=$(unsquashfs -cat "$SQ" "$1" 2>/dev/null | LC_ALL=C tr -d '\000-\177' | wc -c | tr -d ' ')
+    [ "${fuori:-0}" -eq 0 ] || errore "$1 contiene caratteri non ASCII: glifi o accenti sbagliati"
+}
+for f in \
+    etc/skel/.config/waybar/config \
+    etc/skel/.config/waybar/style.css \
+    etc/skel/.config/mako/config \
+    etc/skel/.config/labwc/menu.xml \
+    etc/skel/.config/tofi/config \
+    etc/skel/.config/tofi/config_power \
+    etc/skel/.config/tofi/config_power_bottom \
+    etc/skel/.config/scripts/tofi-power.sh \
+    etc/skel/.config/scripts/gammastep.sh
+do
+    solo_ascii "$f"
+done
+
 # 2. Configurazioni di sistema e programmi che la ISO dichiara di avere
 for f in \
     etc/apt/apt.conf.d/50unattended-upgrades \

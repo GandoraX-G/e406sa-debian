@@ -78,10 +78,18 @@ La configurazione è in `/etc/apt/apt.conf.d/50unattended-upgrades` (cosa aggior
 | Super + Invio | Terminale |
 | Super + Shift + Q | Chiudi la finestra |
 | Super + Shift + E | Menu di spegnimento |
-| Clic sul desktop | Menu |
+| Super + P | Schermata |
+| Clic sul desktop | Menu dei programmi |
+| Clic destro su un titolo | Menu della finestra |
 
 ## Crediti
 
 Aspetto e configurazione: [rice LabWC Alpine Netbook di Riccardo Palombo](https://github.com/RiccardoPP/dotfiles) ([video](https://youtu.be/-sMsHLxLWgs)), licenza MIT, scaricata durante la compilazione a una versione fissata. La licenza è inclusa nella ISO in `/usr/share/doc/e406-rice/`.
 
-Differenze dall'originale: Debian al posto di Alpine (comandi di spegnimento, sospensione e audio), sfondo adattato allo schermo, cursore Adwaita, niente menu VPN né modulo crypto, aggiunte guida, Discord web e installer. Inclusi anche TLP (risparmio energetico) e mpv (video, dal menu Tool).
+Differenze dall'originale: Debian al posto di Alpine (comandi di spegnimento, sospensione e audio), sfondo adattato allo schermo, cursore Adwaita, niente menu VPN né modulo crypto, aggiunte guida, Discord web e installer. Inclusi anche TLP (risparmio energetico) e mpv (video, dal menu Programmi).
+
+## Interfaccia
+
+Barra, menu, notifiche e lanciatore hanno testi in italiano e nessuna icona presa da font che l'immagine non ha: al loro posto ci sono parole (`DIARIO`, `WIFI`, `BAT 87%`, `CALDO`/`NEUTRO`). Le icone Unicode private della rice originale dipendevano dal font Ohsnap e senza di esso diventavano quadratini; ogni etichetta ora usa JetBrains Mono o DejaVu Sans, che sono sempre presenti.
+
+La build si ferma se in uno di questi file compare un carattere non ASCII: e' il modo piu' semplice per accorgersi che un glifo e' tornato dentro. Il testo della guida e' escluso, li' gli accenti sono voluti.

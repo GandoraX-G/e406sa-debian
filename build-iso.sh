@@ -147,12 +147,20 @@ SCORCIATOIE (Super = tasto Windows)
   Super + Shift + E     Spegni, riavvia, sospendi
   Super + P             Schermata (screenshot)
 
+LA BARRA IN BASSO
+  a sinistra            Finestre aperte: clic per ridurle o riaprirle
+  DIARIO                Blocco note a tutto schermo
+  CALDO / NEUTRO        Colore dello schermo: clic per cambiarlo
+  WIFI                  Rete: clic apre la configurazione
+  BAT 87%               Batteria; "+" vuol dire in carica
+  data e ora            Ora del sistema
+
 COME SI USA
-  - Clic sul desktop: menu con programmi, Discord, rete
-    e spegnimento.
+  - Clic sul desktop: menu con programmi, rete, guida e spegnimento.
+    (Anche il tasto destro sul titolo di una finestra apre il suo menu.)
   - Per installare: menu > Installa sul computer.
-  - Wi-Fi: menu > Rete > Activate a connection.
-  - Dopo 10 minuti di inattivita' il PC va in sospensione.
+  - Wi-Fi: menu > Rete.
+  - Dopo 10 minuti di inattività il PC va in sospensione.
 
 PER NON RALLENTARE IL PC
   - Tieni aperte poche schede (2 o 3).
@@ -210,7 +218,8 @@ sed -i -e 's|^XCURSOR_THEME=.*|XCURSOR_THEME=Adwaita|' -e 's|^BROWSER=firefox$|B
 
 sed -i -e '/cursor-theme/d' \
   -e 's|^swaybg -i pics/wool-linux.png -m center|swaybg -i "$HOME/pics/wool-linux.png" -m fill|' \
-  -e "s|'sudo zzz'|'systemctl suspend'|" $C/labwc/autostart
+  -e "s|'sudo zzz'|'systemctl suspend'|" \
+  -e "s|font-name 'Misc OhSnap 8'|font-name 'DejaVu Sans 10'|" $C/labwc/autostart
 printf 'lxpolkit &\ne406-guida &\n' >> $C/labwc/autostart
 
 sed -i -e 's|XF86_Audio|XF86Audio|g' -e 's|XF86_MonBrightness|XF86MonBrightness|g' \
@@ -221,38 +230,313 @@ sed -i -e 's|XF86_Audio|XF86Audio|g' -e 's|XF86_MonBrightness|XF86MonBrightness|
   -e 's|<keybind key="W-Tab">|<keybind key="W-h"><action name="Execute" command="e406-guida"/></keybind>\n    &|' \
   $C/labwc/rc.xml
 
+# Menu del desktop e delle finestre, in italiano. Senza un client-menu il
+# tasto destro sul titolo di una finestra non apriva niente.
 cat > $C/labwc/menu.xml <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
 <openbox_menu>
 <menu id="root-menu" label="root-menu">
-  <item label="Logout"><action name="Execute"><command>labwc --exit</command></action></item>
-  <item label="Suspend"><action name="Execute"><command>systemctl suspend</command></action></item>
-  <item label="Restart"><action name="Execute"><command>systemctl reboot</command></action></item>
-  <item label="Shutdown"><action name="Execute"><command>systemctl poweroff</command></action></item>
-  <separator/>
-  <menu id="Power" label="Tool">
-    <item label="File"><action name="Execute"><command>pcmanfm</command></action></item>
+  <menu id="Programmi" label="Programmi">
+    <item label="File manager"><action name="Execute"><command>pcmanfm</command></action></item>
     <item label="Browser"><action name="Execute"><command>firefox-esr</command></action></item>
     <item label="Discord"><action name="Execute"><command>firefox-esr https://discord.com/app</command></action></item>
-    <item label="Terminal"><action name="Execute"><command>foot</command></action></item>
+    <item label="Terminale"><action name="Execute"><command>foot</command></action></item>
+    <item label="Diario"><action name="Execute"><command>foot --title=Diario wordgrinder ~/note/start.wg</command></action></item>
     <item label="Audio"><action name="Execute"><command>pavucontrol</command></action></item>
     <item label="Video"><action name="Execute"><command>mpv --player-operation-mode=pseudo-gui</command></action></item>
   </menu>
   <separator/>
   <item label="Rete"><action name="Execute"><command>foot nmtui</command></action></item>
-  <item label="Guida"><action name="Execute"><command>e406-guida</command></action></item>
+  <item label="Guida rapida"><action name="Execute"><command>e406-guida</command></action></item>
   <item label="Installa sul computer"><action name="Execute"><command>e406-installa</command></action></item>
+  <separator/>
+  <item label="Sospendi"><action name="Execute"><command>systemctl suspend</command></action></item>
+  <item label="Riavvia"><action name="Execute"><command>systemctl reboot</command></action></item>
+  <item label="Spegni il computer"><action name="Execute"><command>systemctl poweroff</command></action></item>
+  <item label="Esci dalla sessione"><action name="Execute"><command>labwc --exit</command></action></item>
+</menu>
+<menu id="client-menu" label="client-menu">
+  <item label="Ingrandisci"><action name="ToggleMaximize"/></item>
+  <item label="Schermo intero"><action name="ToggleFullscreen"/></item>
+  <item label="Riduci a icona"><action name="Iconify"/></item>
+  <separator/>
+  <menu id="Aree" label="Manda all'area">
+    <item label="Area 1"><action name="SendToDesktop" to="1" follow="yes"/></item>
+    <item label="Area 2"><action name="SendToDesktop" to="2" follow="yes"/></item>
+    <item label="Area 3"><action name="SendToDesktop" to="3" follow="yes"/></item>
+    <item label="Area 4"><action name="SendToDesktop" to="4" follow="yes"/></item>
+  </menu>
+  <separator/>
+  <item label="Chiudi"><action name="Close"/></item>
 </menu>
 </openbox_menu>
 EOF
 
-sed -i -e 's|sudo reboot -i|systemctl reboot|' -e 's|sudo poweroff -i|systemctl poweroff|' \
-  -e 's|sudo zzz|systemctl suspend|' $C/scripts/tofi-power.sh
+# Menu di spegnimento (Super + Shift + E): voci e comandi in italiano
+cat > $C/scripts/tofi-power.sh <<'EOF'
+#!/bin/sh
+# Rice "LabWC Alpine Netbook" di Riccardo Palombo: le voci erano in inglese e
+# i comandi usavano sudo, che qui non serve (polkit se ne occupa).
+case $(printf '%s\n' "Sospendi" "Riavvia" "Spegni il computer" "Esci dalla sessione" \
+    | tofi -c ~/.config/tofi/config_power_bottom "$@") in
+    "Sospendi")
+        systemctl suspend
+        ;;
+    "Riavvia")
+        systemctl reboot
+        ;;
+    "Spegni il computer")
+        systemctl poweroff
+        ;;
+    "Esci dalla sessione")
+        labwc --exit
+        ;;
+esac
+EOF
+chmod 755 $C/scripts/tofi-power.sh
 
-sed -i -e 's|"on-click": "sudo nmcli networking.*$|"on-click": "foot nmtui"|' \
-  -e 's|"on-click-right": "foot sudo nmtui",|"on-click-right": "foot nmtui",|' \
-  -e 's|^\([[:space:]]*\)"Firefox": \(.*\)$|&\n\1"Firefox ESR": \2|' $C/waybar/config
-sed -i 's|font-family: Misc Ohsnap, Font Awesome;|font-family: Misc Ohsnap, Font Awesome, FontAwesome;|' $C/waybar/style.css
+# La rice stampava due glifi privati (luna e sole) presi dal font Ohsnap: dove
+# il font non arriva restano quadratini. Il modulo della barra ora legge testo.
+cat > $C/scripts/gammastep.sh <<'EOF'
+#!/bin/sh
+# Rice "LabWC Alpine Netbook" di Riccardo Palombo, adattato: testo al posto
+# delle icone, e chiusura gentile di gammastep invece di kill -9.
+if [ "${1:-}" = "toggle" ]; then
+    if pgrep -x gammastep >/dev/null 2>&1; then
+        pkill -x gammastep
+    else
+        gammastep -O 5600 >/dev/null 2>&1 &
+    fi
+fi
+
+if pgrep -x gammastep >/dev/null 2>&1; then
+    printf 'CALDO\n'
+else
+    printf 'NEUTRO\n'
+fi
+EOF
+chmod 755 $C/scripts/gammastep.sh
+
+# Barra in basso: solo etichette di testo. I glifi Font Awesome e Nerd Font
+# della rice originale (wifi, batteria, matita) dipendono da un font che qui
+# non c'e' e diventavano quadratini.
+cat > $C/waybar/config <<'EOF'
+{
+    "layer": "bottom",
+    "position": "bottom",
+    "height": 28,
+    "margin": "0 4 4 4",
+    "spacing": 10,
+    "modules-left": ["wlr/taskbar"],
+    "modules-right": ["custom/write", "custom/gammastep", "network", "battery", "clock"],
+
+    "wlr/taskbar": {
+        "format": "{name}",
+        "icon-size": 18,
+        "icon-theme": "Haiku",
+        "on-click": "minimize-raise",
+        "on-click-middle": "close",
+        "tooltip-format": "{title}"
+    },
+
+    "custom/write": {
+        "format": "DIARIO",
+        "on-click": "foot --title=Diario wordgrinder ~/note/start.wg",
+        "tooltip": false
+    },
+
+    "custom/gammastep": {
+        "format": "{}",
+        "tooltip": false,
+        "interval": 10,
+        "exec": "$HOME/.config/scripts/gammastep.sh",
+        "on-click": "$HOME/.config/scripts/gammastep.sh toggle"
+    },
+
+    "network": {
+        "format-wifi": "WIFI",
+        "format-ethernet": "LAN",
+        "format-linked": "RETE",
+        "format-disconnected": "WIFI OFF",
+        "format-disabled": "WIFI OFF",
+        "tooltip-format": "{essid} [{signalStrength}%]",
+        "tooltip-format-ethernet": "{ifname}",
+        "tooltip-format-disconnected": "Nessuna rete",
+        "on-click": "foot nmtui",
+        "on-click-right": "foot nmtui"
+    },
+
+    "battery": {
+        "states": { "warning": 15, "critical": 5 },
+        "format": "BAT {capacity}%",
+        "format-charging": "BAT {capacity}% +",
+        "tooltip-format": "{capacity}% - {power} W"
+    },
+
+    "clock": {
+        "format": "{:%d/%m %H:%M}",
+        "format-alt": "{:%d/%m/%Y %H:%M}",
+        "tooltip": false
+    }
+}
+EOF
+
+cat > $C/waybar/style.css <<'EOF'
+/* Rice "LabWC Alpine Netbook" di Riccardo Palombo, sfoltita: via le regole
+   dei moduli che non usiamo e i glifi al posto del testo. */
+* {
+    font-family: "JetBrains Mono", "DejaVu Sans", sans-serif;
+    font-size: 11px;
+    font-weight: bold;
+    margin-top: 1px;
+}
+
+window#waybar {
+    background-color: transparent;
+    color: #000000;
+}
+
+window#waybar.hidden {
+    opacity: 0.2;
+}
+
+button {
+    border: none;
+    border-radius: 0;
+}
+
+/* Il tema del desktop disegna l'ombra anche sui bottoni della barra */
+button:hover {
+    background: inherit;
+    box-shadow: none;
+}
+
+#taskbar {
+    padding-top: 0;
+    margin: 0;
+}
+
+#taskbar button {
+    background-color: #FFFACD;
+    margin-right: 2px;
+    color: #000000;
+    padding: 0 8px;
+    border: 1px solid #000000;
+}
+
+#taskbar button:hover {
+    background-color: #FFCD1C;
+}
+
+#taskbar button.active {
+    background-color: #22AA99;
+    color: #000000;
+}
+
+.modules-left {
+    margin: 0;
+    padding: 0;
+}
+
+.modules-right {
+    padding: 0 4px;
+    background-color: #FFFACD;
+    border: 1px solid #000000;
+}
+
+#custom-write,
+#custom-gammastep,
+#network,
+#battery,
+#clock {
+    padding: 0 6px;
+}
+
+#network.disconnected,
+#network.disabled {
+    color: #5f5f57;
+}
+
+#battery.warning:not(.charging) {
+    color: #8a4b00;
+}
+
+#battery.critical:not(.charging) {
+    color: #B00020;
+    animation-name: blink;
+    animation-duration: 1s;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
+}
+
+@keyframes blink {
+    to {
+        color: #000000;
+    }
+}
+
+tooltip {
+    background-color: #281733;
+    border: 1px solid #000000;
+    border-radius: 0;
+    padding: 0;
+}
+
+tooltip label {
+    color: #FFFFFF;
+    padding: 0 6px;
+}
+EOF
+
+# Notifiche: il font della rice (Ohsnap) non ha tutte le lettere accentate,
+# e la finestra era larga 120 px. Testo in JetBrains Mono, piu' larga.
+cat > $C/mako/config <<'EOF'
+sort=-time
+layer=overlay
+background-color=#FFFACD
+text-color=#000000
+width=280
+outer-margin=4
+padding=8
+border-size=1
+border-color=#000000
+border-radius=0
+icons=0
+default-timeout=5000
+font=JetBrains Mono 10
+text-alignment=left
+max-visible=3
+
+[urgency=high]
+background-color=#FF0000
+border-color=#000000
+default-timeout=8000
+EOF
+
+# Launcher (Super + Spazio) e menu di spegnimento: font con tutti i caratteri
+sed -i -e 's|^font = Misc OhSnap Bold$|font = JetBrains Mono Bold|' \
+    -e 's|^font-size = 9$|font-size = 12|' \
+    -e 's|^height = 26$|height = 30|' $C/tofi/config
+sed -i -e 's|^font = Misc OhSnap Bold$|font = JetBrains Mono Bold|' \
+    -e 's|^font-size = 9$|font-size = 11|' \
+    -e 's|^height = 26$|height = 28|' \
+    -e 's|^prompt-text = .*$|prompt-text = "Vuoi davvero uscire?"|' \
+    $C/tofi/config_power_bottom
+
+# Selezione leggibile: crema su nero (tofi >= 0.8 colora anche lo sfondo della
+# riga scelta); prima era crema su verde acqua, contrasto 2,8:1.
+sed -i -e 's|^selection-color = #FFFACD$|selection-color = #000000|' \
+    -e 's|^#selection-background = #FFFFFF$|selection-background = #FFFACD|' $C/tofi/config
+sed -i -e 's|^selection-color = #FF0000$|selection-color = #FFFACD\nselection-background = #281733|' \
+    $C/tofi/config_power_bottom
+
+# Il menu sceglieva la voce attiva con testo crema su verde acqua (2,8:1):
+# la voce sotto il puntatore era la meno leggibile. Ora e' crema con testo nero.
+sed -i -e 's|^ menu.items.active.bg.color: #22AA99$| menu.items.active.bg.color: #FFFACD|' \
+    -e 's|^ menu.items.active.text.color: #FFFACD$| menu.items.active.text.color: #000000|' \
+    $C/labwc/themerc-override
+grep -q 'menu.items.active.bg.color: #FFFACD' $C/labwc/themerc-override
 
 # Il font Terminus della rice non viene trovato su Debian
 sed -i 's|^font=.*|font=JetBrains Mono:size=10|' $C/foot/foot.ini
@@ -362,6 +646,38 @@ controlla "$D/labwc/rc.xml"         'wpctl set-volume'
 controlla "$D/labwc/rc.xml"         'command="e406-guida"'
 controlla "$D/labwc/rc.xml"         'identifier="firefox*"'
 controlla "$D/scripts/tofi-power.sh" 'systemctl reboot'
+controlla "$D/scripts/tofi-power.sh" 'Esci dalla sessione'
+controlla "$D/scripts/gammastep.sh"   'CALDO'
+
+# Etichette della barra e voci del menu: testi, non icone di font esterni
+controlla "$D/waybar/config"        '"format": "DIARIO"'
+controlla "$D/waybar/config"        '"format-wifi": "WIFI"'
+controlla "$D/waybar/config"        '"format": "BAT {capacity}%"'
+controlla "$D/waybar/config"        '"format": "{:%d/%m %H:%M}"'
+controlla "$D/waybar/style.css"     'font-family: "JetBrains Mono"'
+controlla "$D/mako/config"          'font=JetBrains Mono 10'
+controlla "$D/labwc/menu.xml"       'id="client-menu"'
+controlla "$D/labwc/menu.xml"       'Spegni il computer'
+controlla "$D/tofi/config_power_bottom" 'Vuoi davvero uscire?'
+
+# Un byte fuori da ASCII in questi file vuol dire un glifo privato del font
+# della rice (o un accento scritto male): sulla barra diventa un quadratino.
+# Il testo della guida e' escluso: li' gli accenti sono voluti.
+solo_ascii () {
+    fuori=$(LC_ALL=C tr -d '\000-\177' < "$1" | wc -c)
+    [ "$fuori" -eq 0 ] || {
+        echo "Caratteri non ASCII in $1 ($fuori byte): la barra li mostra come quadratini"
+        exit 1
+    }
+}
+for f in "$D"/waybar/config "$D"/waybar/style.css "$D"/mako/config \
+    "$D"/labwc/menu.xml "$D"/tofi/config "$D"/tofi/config_power \
+    "$D"/tofi/config_power_bottom "$D"/scripts/tofi-power.sh \
+    "$D"/scripts/gammastep.sh
+do
+    solo_ascii "$f"
+done
+echo "Interfaccia: etichette di testo, nessun glifo di font mancante"
 
 for f in "$D/labwc/rc.xml" "$D/labwc/menu.xml"; do
     xmllint --noout "$f" || { echo "XML non valido: $f"; exit 1; }
