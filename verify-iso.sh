@@ -184,6 +184,7 @@ for f in \
     etc/apt/apt.conf.d/50unattended-upgrades \
     etc/apt/apt.conf.d/20auto-upgrades \
     etc/apt/apt.conf.d/99e406 \
+    etc/apt/sources.list \
     etc/sysctl.d/99-zram.conf \
     etc/sysctl.d/99-emmc.conf \
     etc/sysctl.d/20-quiet.conf \
@@ -214,6 +215,8 @@ contiene etc/apt/apt.conf.d/50unattended-upgrades 'Unattended-Upgrade::Remove-Un
 contiene etc/apt/apt.conf.d/50unattended-upgrades 'codename=trixie-security'
 contiene etc/apt/apt.conf.d/20auto-upgrades 'APT::Periodic::Unattended-Upgrade "1";'
 contiene etc/apt/apt.conf.d/20auto-upgrades 'APT::Periodic::AutocleanInterval "7";'
+contiene etc/apt/sources.list 'deb.debian.org/debian trixie main'
+contiene etc/apt/sources.list 'trixie-updates'
 contiene etc/sysctl.d/99-zram.conf 'vm.page-cluster=0'
 contiene etc/sysctl.d/99-emmc.conf 'vm.dirty_ratio=10'
 contiene etc/sysctl.d/99-emmc.conf 'vm.dirty_background_ratio=5'

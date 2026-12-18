@@ -74,6 +74,15 @@ cat > $INC/etc/apt/apt.conf.d/99e406 <<'EOF'
 APT::Install-Recommends "false";
 EOF
 
+# Repository Debian predefiniti: il sistema installato deve poter fare
+# "apt update" e "apt upgrade" normali, non solo gli aggiornamenti di
+# sicurezza. live-build li crea gia', ma li scriviamo qui per essere certi.
+cat > $INC/etc/apt/sources.list <<'EOF'
+deb http://deb.debian.org/debian trixie main contrib non-free non-free-firmware
+deb http://deb.debian.org/debian trixie-updates main contrib non-free non-free-firmware
+deb http://security.debian.org/debian-security trixie-security main contrib non-free non-free-firmware
+EOF
+
 # Aggiornamenti di sicurezza automatici: solo la suite trixie-security, nessun
 # riavvio automatico (lo decide l'utente) e pulizia di dipendenze e kernel
 # vecchi, per non riempire la eMMC da 32 GB.

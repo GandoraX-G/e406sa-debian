@@ -140,7 +140,7 @@ else
 
     # Solo le cartelle da cui copiamo qualcosa
     ESTRAI=(etc/skel/.config etc/skel/.local etc/sysctl.d etc/systemd etc/default
-            etc/greetd etc/firefox-esr etc/apt/apt.conf.d etc/profile.d usr/local
+            etc/greetd etc/firefox-esr etc/apt/apt.conf.d etc/apt/sources.list etc/profile.d usr/local
             usr/share/doc/e406-yami usr/share/wayland-sessions usr/share/themes)
     nota "Estraggo i file che servono..."
     unsquashfs -q -f -d "$TMP" "$SQ" "${ESTRAI[@]}" >/dev/null \
@@ -264,6 +264,7 @@ SISTEMA=(
     etc/firefox-esr/policies/policies.json
     etc/apt/apt.conf.d/99e406
     etc/apt/apt.conf.d/50unattended-upgrades
+    etc/apt/sources.list
 )
 nota ""
 nota "Sistema (/etc, /usr/local):"
