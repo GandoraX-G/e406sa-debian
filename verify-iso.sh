@@ -135,6 +135,7 @@ for f in \
     usr/local/bin/e406-login-utente \
     etc/greetd/config.toml \
     etc/systemd/system/greetd.service.d/10-e406.conf \
+    etc/systemd/system/getty@tty1.service.d/10-e406.conf \
     usr/share/wayland-sessions/niri.desktop \
     usr/local/share/xdg-desktop-portal/niri-portals.conf \
     usr/share/doc/e406-yami/LICENSE \
@@ -153,8 +154,10 @@ contiene etc/greetd/config.toml 'greet-session'
 contiene etc/greetd/config.toml 'vt = 1'
 non_contiene etc/greetd/config.toml 'vt = 7'
 contiene etc/systemd/system/greetd.service.d/10-e406.conf 'ConditionPathExists=!/run/live/medium'
-contiene etc/systemd/system/greetd.service.d/10-e406.conf 'Conflicts=getty@tty1.service'
 contiene etc/systemd/system/greetd.service.d/10-e406.conf 'ExecStartPre=/usr/local/bin/e406-login-utente'
+non_contiene etc/systemd/system/greetd.service.d/10-e406.conf 'Conflicts='
+non_contiene etc/systemd/system/greetd.service.d/10-e406.conf 'After=getty@tty1'
+contiene etc/systemd/system/getty@tty1.service.d/10-e406.conf 'ConditionPathExists=/run/live/medium'
 contiene usr/local/bin/e406-login-utente '/var/lib/yami-greet/look'
 contiene usr/local/bin/e406-avvio '/etc/skel'
 contiene etc/skel/.config/niri/config.kdl 'include optional=true "~/.config/yami/niri/yami.kdl"'

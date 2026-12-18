@@ -482,14 +482,21 @@ mkdir -p /etc/systemd/system/greetd.service.d
 cat > /etc/systemd/system/greetd.service.d/10-e406.conf <<'EOF_GREETD'
 [Unit]
 ConditionPathExists=!/run/live/medium
-After=
-Conflicts=
-After=getty@tty1.service
-Conflicts=getty@tty1.service
 
 [Service]
 ExecStartPre=/usr/local/bin/e406-login-utente
 EOF_GREETD
+# Nella live il tty1 deve restare al login automatico di live-config, che
+# avvia zz-niri.sh; nel sistema installato greetd usa lo stesso tty1. Un
+# Conflicts= in greetd fermerebbe getty@tty1 anche quando greetd viene
+# saltato dalla condizione (systemd calcola Conflicts prima delle condizioni),
+# lasciando lo schermo nero nella live. Percio' e' getty@tty1 a partire solo
+# nella live.
+mkdir -p /etc/systemd/system/getty@tty1.service.d
+cat > /etc/systemd/system/getty@tty1.service.d/10-e406.conf <<'EOF_GETTY'
+[Unit]
+ConditionPathExists=/run/live/medium
+EOF_GETTY
 systemctl enable greetd.service >/dev/null 2>&1 || true
 ln -sf /usr/lib/systemd/system/greetd.service /etc/systemd/system/display-manager.service
 mkdir -p /etc/systemd/system/graphical.target.wants

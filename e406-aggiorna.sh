@@ -246,6 +246,7 @@ SISTEMA=(
     usr/local/bin/e406-login-utente
     etc/greetd/config.toml
     etc/systemd/system/greetd.service.d/10-e406.conf
+    etc/systemd/system/getty@tty1.service.d/10-e406.conf
     usr/local/share/xdg-desktop-portal/niri-portals.conf
     usr/share/wayland-sessions/niri.desktop
     usr/share/doc/e406-yami/LICENSE
