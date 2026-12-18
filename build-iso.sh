@@ -39,6 +39,8 @@ libgl1-mesa-dri mesa-va-drivers i965-va-driver vainfo
 network-manager wpasupplicant wireless-regdb bluez
 pipewire-audio pipewire-pulse wireplumber pulseaudio-utils alsa-utils rtkit pavucontrol
 gnome-keyring power-profiles-daemon
+lightdm lightdm-gtk-greeter
+lxqt-core openbox pcmanfm-qt qterminal lxqt-config lxqt-panel
 git curl openssh-client ca-certificates xz-utils
 kitty fastfetch btop wlsunset cliphist wl-clipboard
 grim brightnessctl playerctl xwayland
@@ -506,10 +508,12 @@ cat > /etc/systemd/system/getty@tty1.service.d/10-e406.conf <<'EOF_GETTY'
 [Unit]
 ConditionPathExists=/run/live/medium
 EOF_GETTY
-systemctl enable greetd.service >/dev/null 2>&1 || true
-ln -sf /usr/lib/systemd/system/greetd.service /etc/systemd/system/display-manager.service
+systemctl disable greetd.service >/dev/null 2>&1 || true
+rm -f /etc/systemd/system/graphical.target.wants/greetd.service
+systemctl enable lightdm.service >/dev/null 2>&1 || true
+ln -sf /usr/lib/systemd/system/lightdm.service /etc/systemd/system/display-manager.service
 mkdir -p /etc/systemd/system/graphical.target.wants
-ln -sf /usr/lib/systemd/system/greetd.service /etc/systemd/system/graphical.target.wants/greetd.service
+ln -sf /usr/lib/systemd/system/lightdm.service /etc/systemd/system/graphical.target.wants/lightdm.service
 
 # Niente prima configurazione al primo accesso e niente residui della build
 rm -f "$SKEL/.local/state/yami/first-run"
@@ -544,7 +548,7 @@ controlla "$SKEL/.local/share/dbus-1/services/org.freedesktop.impl.portal.deskto
 controlla /etc/greetd/config.toml 'greet-session'
 controlla /etc/greetd/config.toml 'vt = 1'
 [ -f /usr/local/bin/e406-login-utente ] || { echo "Manca e406-login-utente"; exit 1; }
-[ -L /etc/systemd/system/graphical.target.wants/greetd.service ] || { echo "greetd non abilitato"; exit 1; }
+[ -L /etc/systemd/system/graphical.target.wants/lightdm.service ] || { echo "lightdm non abilitato"; exit 1; }
 echo "yami installato in /etc/skel: niri $(niri --version | awk '{print $2}')"
 EOF
 chmod +x config/hooks/normal/0200-yami.hook.chroot
