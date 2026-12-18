@@ -47,7 +47,7 @@ qt6ct
 udisks2 gvfs gvfs-backends gvfs-fuse ffmpegthumbnailer libarchive-tools
 libmpv2 tesseract-ocr tesseract-ocr-eng zbar-tools
 libxkbcommon0 libpam0g fonts-noto-core fonts-noto-cjk
-nano yad bash-completion procps earlyoom swayidle
+nano yad bash-completion procps earlyoom swayidle greetd
 gsettings-desktop-schemas dconf-gsettings-backend libglib2.0-bin
 calamares calamares-settings-debian qt6-wayland squashfs-tools libxml2-utils
 cracklib-runtime systemd-timesyncd wamerican fontconfig unattended-upgrades
@@ -222,8 +222,9 @@ chmod 755 $INC/usr/local/bin/e406-installa
 # reinstallare: copia interfaccia e file di sistema, con backup.
 install -m 755 ../e406-aggiorna.sh $INC/usr/local/bin/e406-aggiorna
 
-# Avvio sessione niri dal primo terminale, senza display manager. Prima di
-# entrare, e406-avvio corregge i percorsi di /etc/skel copiati nella home.
+# Avvio della sessione niri dal primo terminale solo nella live (nel sistema
+# installato greetd mostra lo schermo di login e avvia niri da solo). Prima
+# di entrare, e406-avvio corregge i percorsi di /etc/skel copiati nella home.
 cat > $INC/etc/profile.d/zz-niri.sh <<'EOF'
 if [ -z "${WAYLAND_DISPLAY:-}" ] && [ "$(tty)" = "/dev/tty1" ]; then
     case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) PATH="$HOME/.local/bin:$PATH"; export PATH ;; esac
@@ -336,8 +337,9 @@ chmod +x config/hooks/normal/0400-aggiornamenti.hook.chroot
 # firmati della Release); niri 26.04 e xwayland-satellite vengono compilati
 # qui perche' Debian 13 non li ha.
 # L'installatore gira nel chroot e mette tutto in /etc/skel: ogni utente
-# nuovo lo ritrova nella sua home. Niente schermo di login (greetd): la
-# sessione parte dal primo terminale come prima.
+# nuovo lo ritrova nella sua home. Schermo di login grafico (greetd +
+# yami-greet) sul primo terminale; nella live la grafica parte da
+# /etc/profile.d/zz-niri.sh.
 cat > config/hooks/normal/0200-yami.hook.chroot <<'EOF'
 #!/bin/sh
 set -eu
@@ -372,15 +374,15 @@ mkdir -p "${SRC%/*}"
 git clone --quiet --depth 1 --branch "$YAMI_TAG" https://github.com/Trendorin/yami.git "$SRC"
 cd "$SRC"
 
-# --full: tutto subito (nessuna prima configurazione al primo accesso).
-# --no-login: niente greetd, la sessione parte da /etc/profile.d/zz-niri.sh.
+# --full: tutto subito (nessuna prima configurazione al primo accesso),
+# compreso il modulo login (greetd + yami-greet).
 # --no-fork: niente yami-niri (un fork di niri per i giochi: qui non serve e
 # allungherebbe la build).
 # --no-count: nessuna richiesta anonima durante la build.
 bash install.sh --yes --full --no-count --no-anim \
     --lang en --palette dusk --look matte --theme dark --font sans \
     --restyle "gtk qt cursor kitty fastfetch btop firefox" \
-    --no-connect --no-login --no-games --no-fork
+    --no-connect --no-games --no-fork
 
 mkdir -p /usr/share/doc/e406-yami
 install -m 644 "$SRC/LICENSE" /usr/share/doc/e406-yami/LICENSE
@@ -394,6 +396,7 @@ printf '%s\n' '# YAMI: la shell sta in ~/.local/bin' 'PATH=${HOME}/.local/bin:${
 printf '%s\n' '# yami: ~/.local/bin nel PATH di niri anche se niri-session ha importato un PATH senza' \
     '[Service]' \
     "ExecStartPre=/bin/sh -c 'case \":\$PATH:\" in *\":\$HOME/.local/bin:\"*) ;; *) systemctl --user set-environment PATH=\"\$HOME/.local/bin:\$PATH\";; esac'" \
+    'ExecStartPre=/usr/local/bin/e406-avvio' \
     > "$SKEL/.config/systemd/user/niri.service.d/60-yami-path.conf"
 
 # niri-session avvia niri.service con systemctl --user: senza queste due
@@ -437,11 +440,54 @@ cat >> "$SKEL/.config/niri/config.kdl" <<'EOF_KDL'
 
 // e406: guida rapida a ogni avvio
 spawn-at-startup "e406-guida"
+// e406: aggiorna il look dello schermo di login (colori, sfondo, lingua)
+spawn-at-startup "yami" "login" "sync"
 // e406: a batteria, dopo 20 minuti di inattivita' sospende; yami blocca lo
 // schermo prima di ogni sospensione e lo blocca/spegne da solo dopo 10/15 min
 spawn-at-startup "swayidle" "-w" "timeout" "1200" "e406-sospendi"
 EOF_KDL
 "$SKEL/.local/bin/yami-shell" niri write
+
+# Schermo di login grafico: greetd avvia yami-greet dentro niri sul tty1.
+# Nel chroot systemd non gira: l'installatore di yami lascia vt = 7 (e non
+# abilita greetd), quindi sistemiamo qui config, utente del look e unita'.
+[ -f /etc/greetd/config.toml ] || { echo "Manca /etc/greetd/config.toml"; exit 1; }
+sed -i 's/^vt = 7$/vt = 1/' /etc/greetd/config.toml
+grep -q '^vt = 1$' /etc/greetd/config.toml || { echo "greetd non usa il tty1"; exit 1; }
+# Il look dello schermo di login deve essere dell'utente vero, non di root;
+# state/last si riscrive da solo al primo accesso.
+rm -f /var/lib/yami-greet/look/look.json /var/lib/yami-greet/look/wall.png /var/lib/yami-greet/state/last
+cat > /usr/local/bin/e406-login-utente <<'EOF_LOGIN'
+#!/bin/sh
+# Prima di greetd: la cartella del look dello schermo di login passa al primo
+# utente normale, cosi' yami-shell puo' scriverci colori e sfondo.
+set -eu
+[ -d /var/lib/yami-greet ] || exit 0
+u=$(awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ { print $1; exit }' /etc/passwd)
+[ -n "$u" ] || exit 0
+g=$(id -gn "$u")
+install -d -m 755 -o "$u" -g "$g" /var/lib/yami-greet/look
+EOF_LOGIN
+chmod 755 /usr/local/bin/e406-login-utente
+
+# Sul tty1 di un sistema installato greetd sostituisce il login testuale;
+# nella live (dove c'e' /run/live/medium) greetd resta spento e la grafica
+# parte da /etc/profile.d/zz-niri.sh come prima.
+mkdir -p /etc/systemd/system/greetd.service.d
+cat > /etc/systemd/system/greetd.service.d/10-e406.conf <<'EOF_GREETD'
+[Unit]
+ConditionPathExists=!/run/live/medium
+After=
+Conflicts=
+After=getty@tty1.service
+Conflicts=getty@tty1.service
+
+[Service]
+ExecStartPre=/usr/local/bin/e406-login-utente
+EOF_GREETD
+systemctl enable greetd.service >/dev/null 2>&1 || true
+mkdir -p /etc/systemd/system/graphical.target.wants
+ln -sf /usr/lib/systemd/system/greetd.service /etc/systemd/system/graphical.target.wants/greetd.service
 
 # Niente prima configurazione al primo accesso e niente residui della build
 rm -f "$SKEL/.local/state/yami/first-run"
@@ -469,7 +515,14 @@ controlla "$SKEL/.config/yami/shell.json" '"lite": true'
 ! grep -qF 'e406-guida' "$SKEL/.config/yami/shell.json" || { echo "Trovata una scorciatoia personalizzata in shell.json"; exit 1; }
 controlla "$SKEL/.config/kitty/kitty.conf" 'include yami.conf'
 controlla "$SKEL/.config/environment.d/60-yami-path.conf" '.local/bin'
+controlla "$SKEL/.config/systemd/user/niri.service.d/60-yami-path.conf" 'e406-avvio'
 controlla "$SKEL/.local/share/dbus-1/services/org.freedesktop.impl.portal.desktop.yami.service" "$SKEL/.local/bin/yami-files"
+[ -x /usr/local/bin/yami-greet ] || { echo "Manca yami-greet (schermo di login)"; exit 1; }
+[ -x /usr/local/lib/yami/greet-session ] || { echo "Manca greet-session"; exit 1; }
+controlla /etc/greetd/config.toml 'greet-session'
+controlla /etc/greetd/config.toml 'vt = 1'
+[ -f /usr/local/bin/e406-login-utente ] || { echo "Manca e406-login-utente"; exit 1; }
+[ -L /etc/systemd/system/graphical.target.wants/greetd.service ] || { echo "greetd non abilitato"; exit 1; }
 echo "yami installato in /etc/skel: niri $(niri --version | awk '{print $2}')"
 EOF
 chmod +x config/hooks/normal/0200-yami.hook.chroot

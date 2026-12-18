@@ -129,6 +129,12 @@ for f in \
     usr/local/bin/niri \
     usr/local/bin/niri-session \
     usr/local/bin/xwayland-satellite \
+    usr/local/bin/yami-greet \
+    usr/local/lib/yami/greet-session \
+    usr/local/share/yami-greet/fonts/Tiny5.ttf \
+    usr/local/bin/e406-login-utente \
+    etc/greetd/config.toml \
+    etc/systemd/system/greetd.service.d/10-e406.conf \
     usr/share/wayland-sessions/niri.desktop \
     usr/local/share/xdg-desktop-portal/niri-portals.conf \
     usr/share/doc/e406-yami/LICENSE \
@@ -141,6 +147,15 @@ done
 contiene etc/profile.d/zz-niri.sh 'exec niri-session'
 contiene etc/systemd/user/niri.service 'ExecStart=/usr/local/bin/niri --session'
 contiene etc/profile.d/zz-niri.sh 'e406-avvio'
+contiene etc/skel/.config/systemd/user/niri.service.d/60-yami-path.conf 'e406-avvio'
+contiene etc/skel/.config/niri/config.kdl 'spawn-at-startup "yami" "login" "sync"'
+contiene etc/greetd/config.toml 'greet-session'
+contiene etc/greetd/config.toml 'vt = 1'
+non_contiene etc/greetd/config.toml 'vt = 7'
+contiene etc/systemd/system/greetd.service.d/10-e406.conf 'ConditionPathExists=!/run/live/medium'
+contiene etc/systemd/system/greetd.service.d/10-e406.conf 'Conflicts=getty@tty1.service'
+contiene etc/systemd/system/greetd.service.d/10-e406.conf 'ExecStartPre=/usr/local/bin/e406-login-utente'
+contiene usr/local/bin/e406-login-utente '/var/lib/yami-greet/look'
 contiene usr/local/bin/e406-avvio '/etc/skel'
 contiene etc/skel/.config/niri/config.kdl 'include optional=true "~/.config/yami/niri/yami.kdl"'
 contiene etc/skel/.config/niri/config.kdl 'spawn-at-startup "e406-guida"'
@@ -244,6 +259,7 @@ peso=$(unsquashfs -cat "$SQ" var/cache/cracklib/cracklib_dict.pwd 2>/dev/null | 
 
 # 5. Servizi e timer che devono partire da soli
 for u in \
+    greetd.service \
     NetworkManager.service \
     bluetooth.service \
     power-profiles-daemon.service \

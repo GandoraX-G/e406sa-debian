@@ -32,9 +32,10 @@ Uso: e406-aggiorna [opzioni] [ISO]
 Copia in ~/.local i programmi di yami (shell, servizi, file manager,
 visualizzatore, lettore, screenshot), i font, i file .desktop, i portal e i
 servizi D-Bus. Copia in /etc, /usr/local e /usr/share/themes: niri 26.04,
-niri-session, xwayland-satellite, la configurazione dei portal, il tema
-adw-gtk3, earlyoom, la sospensione profonda, sysctl, zram, journald, policy
-di Firefox e configurazione di apt. Poi riavvia la shell yami.
+niri-session, xwayland-satellite, la configurazione dei portal, lo schermo di
+login (greetd + yami-greet), il tema adw-gtk3, earlyoom, la sospensione
+profonda, sysctl, zram, journald, policy di Firefox e configurazione di apt.
+Poi riavvia la shell yami.
 Ogni file sostituito finisce in ~/e406-backup-DATA/.
 I tuoi file in ~/.config/yami e ~/.config/niri non vengono toccati.
 Per niri nuovo serve uscire dalla sessione e rientrare.
@@ -139,7 +140,7 @@ else
 
     # Solo le cartelle da cui copiamo qualcosa
     ESTRAI=(etc/skel/.config etc/skel/.local etc/sysctl.d etc/systemd etc/default
-            etc/firefox-esr etc/apt/apt.conf.d etc/profile.d usr/local
+            etc/greetd etc/firefox-esr etc/apt/apt.conf.d etc/profile.d usr/local
             usr/share/doc/e406-yami usr/share/wayland-sessions usr/share/themes)
     nota "Estraggo i file che servono..."
     unsquashfs -q -f -d "$TMP" "$SQ" "${ESTRAI[@]}" >/dev/null \
@@ -240,6 +241,11 @@ SISTEMA=(
     usr/local/bin/niri
     usr/local/bin/niri-session
     usr/local/bin/xwayland-satellite
+    usr/local/bin/yami-greet
+    usr/local/lib/yami/greet-session
+    usr/local/bin/e406-login-utente
+    etc/greetd/config.toml
+    etc/systemd/system/greetd.service.d/10-e406.conf
     usr/local/share/xdg-desktop-portal/niri-portals.conf
     usr/share/wayland-sessions/niri.desktop
     usr/share/doc/e406-yami/LICENSE
@@ -262,6 +268,15 @@ nota ""
 nota "Sistema (/etc, /usr/local):"
 SUDO=1
 for f in "${SISTEMA[@]}"; do
+    aggiorna "$RADICE/$f" "/$f" "$BAK/sistema/$f"
+done
+nota ""
+nota "Schermo di login (greetd + yami-greet):"
+for f in usr/local/share/yami-greet/fonts/Tiny5.ttf \
+    usr/local/share/yami-greet/fonts/DotGothic16-Regular.ttf \
+    usr/local/share/yami-greet/fonts/OFL-tiny5.txt \
+    usr/local/share/yami-greet/fonts/OFL-dotgothic16.txt
+do
     aggiorna "$RADICE/$f" "/$f" "$BAK/sistema/$f"
 done
 nota ""
@@ -301,6 +316,17 @@ fi
 if command -v earlyoom >/dev/null 2>&1; then
     sudo systemctl enable --now earlyoom.service >/dev/null 2>&1 \
         || nota "  earlyoom non avviato (controlla systemctl status earlyoom)"
+fi
+# Lo schermo di login ha bisogno del pacchetto greetd: senza, il sistema
+# resta con il login testuale.
+if [ -x /usr/sbin/greetd ]; then
+    sudo systemctl enable greetd.service >/dev/null 2>&1 \
+        || nota "  greetd non abilitato (controlla systemctl status greetd)"
+    nota "  schermo di login: riavvia per vederlo"
+elif [ -f /etc/systemd/system/greetd.service.d/10-e406.conf ]; then
+    nota "  Serve il pacchetto greetd per lo schermo di login:"
+    nota "  sudo apt install greetd && sudo systemctl enable greetd.service"
+    nota "  Poi riavvia il PC."
 fi
 
 # I programmi sono cambiati sotto la sessione: la shell si riavvia da sola

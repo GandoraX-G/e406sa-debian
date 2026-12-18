@@ -23,7 +23,7 @@ La compilazione dura circa 15 minuti: i binari di yami sono quelli firmati della
 
 La compilazione si ferma, invece di pubblicare una ISO difettosa, se:
 
-- **yami non e' stato installato bene**: l'hook di build controlla che niri 26.04, niri-session, xwayland-satellite, kitty, yami-shell e i moduli siano presenti, che il tema `adw-gtk3` sia installato, che la configurazione di niri includa `~/.config/yami/niri/yami.kdl`, che palette (`dusk`) e modalita' leggera siano nelle impostazioni, che la guida rapida parta all'avvio, che non ci siano scorciatoie personalizzate (restano quelle di default di yami), che la tastiera sia italiana in `binds.kdl` e che i servizi D-Bus dei portal puntino ai binari di yami.
+- **yami non e' stato installato bene**: l'hook di build controlla che niri 26.04, niri-session, xwayland-satellite, kitty, yami-shell e i moduli siano presenti, che il tema `adw-gtk3` sia installato, che la configurazione di niri includa `~/.config/yami/niri/yami.kdl`, che palette (`dusk`) e modalita' leggera siano nelle impostazioni, che la guida rapida parta all'avvio, che non ci siano scorciatoie personalizzate (restano quelle di default di yami), che la tastiera sia italiana in `binds.kdl`, che i servizi D-Bus dei portal puntino ai binari di yami e che lo schermo di login (`greetd` + `yami-greet`) sia configurato sul tty1 e abilitato.
 - **nell'immagine manca qualcosa**: `verify-iso.sh` apre il `filesystem.squashfs` appena creato e controlla il desktop yami in `/etc/skel` (shell, moduli, impostazioni, font, niri e xwayland-satellite in `/usr/local/bin`), le configurazioni di apt, zram, Firefox e journald, i programmi attesi, il dizionario delle password, i servizi e i timer abilitati e i sorgenti con la suite di sicurezza. Controlla anche il contrario: che i residui della vecchia rice (labwc, waybar, mako, e406-tema) e le cache della build (`.cache`, `.cargo`, `.rustup`) non siano finiti nell'immagine.
 
 ## Requisiti per generarla in locale
@@ -48,7 +48,8 @@ La ISO si trova nella cartella `e406-build`. Per rigenerarla, prima rinomina o r
 2. Avvia l'Asus dalla chiavetta: al primo terminale parte da solo il desktop (niri + yami). Prova live: Wi-Fi, audio, luminosità, video. `vainfo` mostra se l'accelerazione video è disponibile.
 3. Fai il backup dei tuoi dati.
 4. Solo se la prova è andata bene, apri il terminale (`Super + T`) e lancia **`e406-installa`**. **L'installazione può cancellare la eMMC.**
-5. Dopo l'installazione, aggiungi `noatime` alle opzioni della partizione principale in `/etc/fstab`.
+5. Al riavvio nel sistema installato compare lo schermo di login di yami sul primo terminale: entra con il tuo utente e la tua password e niri con yami parte da solo.
+6. Dopo l'installazione, aggiungi `noatime` alle opzioni della partizione principale in `/etc/fstab`.
 
 ## Hardware dell'E406SA
 
@@ -110,7 +111,7 @@ bash e406-aggiorna.sh ~/Scaricati/e406.iso
 
 Un sistema installato con la ISO vecchia (labwc) non si porta a yami con questo script: `e406-aggiorna` si ferma e chiede di reinstallare dalla ISO nuova.
 
-Copia i programmi di yami in `~/.local/bin`, font, file `.desktop`, portal e servizi D-Bus in `~/.local`, il tema `adw-gtk3` in `/usr/share/themes`, niri 26.04, xwayland-satellite e `niri-session` in `/usr/local/bin`, il servizio della sessione (`niri.service`, `niri-shutdown.target`), l'avvio da `/etc/profile.d/zz-niri.sh`, piu' sysctl, zram, journald, earlyoom, configurazione della sospensione (`sleep.conf.d`), policy di Firefox e configurazione di apt. Non tocca `~/.config/yami/shell.json`, `~/.config/niri/config.kdl` ne' i file personali. I pacchetti nuovi (per esempio `earlyoom`) restano da installare con `apt`. Se il sistema ha ancora TLP, passa a `power-profiles-daemon` (che yami usa): `sudo apt remove tlp && sudo apt install power-profiles-daemon`. Per usare il niri nuovo serve uscire dalla sessione e rientrare.
+Copia i programmi di yami in `~/.local/bin`, font, file `.desktop`, portal e servizi D-Bus in `~/.local`, il tema `adw-gtk3` in `/usr/share/themes`, niri 26.04, xwayland-satellite e `niri-session` in `/usr/local/bin`, il servizio della sessione (`niri.service`, `niri-shutdown.target`), l'avvio della live da `/etc/profile.d/zz-niri.sh`, lo schermo di login (`yami-greet`, `greet-session`, configurazione di `greetd`), piu' sysctl, zram, journald, earlyoom, configurazione della sospensione (`sleep.conf.d`), policy di Firefox e configurazione di apt. Non tocca `~/.config/yami/shell.json`, `~/.config/niri/config.kdl` ne' i file personali. I pacchetti nuovi (per esempio `earlyoom` e `greetd`) restano da installare con `apt`. Se il sistema ha ancora TLP, passa a `power-profiles-daemon` (che yami usa): `sudo apt remove tlp && sudo apt install power-profiles-daemon`. Per usare il niri nuovo serve uscire dalla sessione e rientrare; per lo schermo di login serve `sudo apt install greetd && sudo systemctl enable greetd.service`, poi riavvia.
 
 ## Comandi
 
@@ -154,4 +155,4 @@ yami disegna barra, lanciatore, dock, notifiche, blocco schermo e impostazioni i
 
 yami viene installato in `/etc/skel` durante la build, cosi' ogni utente nuovo trova shell, moduli, impostazioni e configurazioni nella propria home. Al primo accesso `e406-avvio` sostituisce nei file copiati il percorso `/etc/skel` con la home vera dell'utente (servono ai servizi D-Bus dei portal).
 
-La sessione parte da sola dal primo terminale (`/etc/profile.d/zz-niri.sh` lancia `niri-session`): non c'e' schermo di login. La modalita' leggera e' attiva di serie; la palette, lo sfondo, la lingua della tastiera e tutto il resto si cambiano dalle impostazioni di yami (`Super + S`) o con `yami-shell config set`. Blocco schermo, spegnimento dello schermo e sospensione automatica sono descritti in [Hardware dell'E406SA](#hardware-delle406sa).
+Nel sistema installato sul primo terminale c'e' lo schermo di login di yami (`greetd` + `yami-greet`): dopo l'accesso parte niri con yami. Nella ISO live la sessione parte da sola dal primo terminale (`/etc/profile.d/zz-niri.sh` lancia `niri-session`), senza schermo di login. La modalita' leggera e' attiva di serie; la palette, lo sfondo, la lingua della tastiera e tutto il resto si cambiano dalle impostazioni di yami (`Super + S`) o con `yami-shell config set`. Blocco schermo, spegnimento dello schermo e sospensione automatica sono descritti in [Hardware dell'E406SA](#hardware-delle406sa).
