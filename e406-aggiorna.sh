@@ -319,16 +319,15 @@ if command -v earlyoom >/dev/null 2>&1; then
     sudo systemctl enable --now earlyoom.service >/dev/null 2>&1 \
         || nota "  earlyoom non avviato (controlla systemctl status earlyoom)"
 fi
-# Lo schermo di login usa lightdm: senza il pacchetto il sistema resta con
-# il login testuale.
-if [ -x /usr/sbin/lightdm ]; then
-    sudo systemctl enable lightdm.service >/dev/null 2>&1 \
-        || nota "  lightdm non abilitato (controlla systemctl status lightdm)"
+# Lo schermo di login ha bisogno del pacchetto greetd: senza, il sistema
+# resta con il login testuale.
+if [ -x /usr/sbin/greetd ]; then
+    sudo systemctl enable greetd.service >/dev/null 2>&1 \
+        || nota "  greetd non abilitato (controlla systemctl status greetd)"
     nota "  schermo di login: riavvia per vederlo"
-elif [ -x /usr/sbin/greetd ]; then
-    nota "  Serve il pacchetto lightdm per lo schermo di login:"
-    nota "  sudo apt install lightdm lightdm-gtk-greeter"
-    nota "  sudo systemctl enable lightdm.service"
+elif [ -f /etc/systemd/system/greetd.service.d/10-e406.conf ]; then
+    nota "  Serve il pacchetto greetd per lo schermo di login:"
+    nota "  sudo apt install greetd && sudo systemctl enable greetd.service"
     nota "  Poi riavvia il PC."
 fi
 

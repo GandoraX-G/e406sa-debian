@@ -202,8 +202,6 @@ for f in \
     usr/local/bin/e406-sospendi \
     usr/local/share/e406-guida.txt \
     usr/bin/kitty \
-    usr/bin/lxqt-session \
-    usr/sbin/lightdm \
     usr/bin/calamares \
     usr/bin/unattended-upgrade \
     usr/bin/earlyoom \
@@ -267,7 +265,7 @@ peso=$(unsquashfs -cat "$SQ" var/cache/cracklib/cracklib_dict.pwd 2>/dev/null | 
 
 # 5. Servizi e timer che devono partire da soli
 for u in \
-    lightdm.service \
+    greetd.service \
     NetworkManager.service \
     bluetooth.service \
     power-profiles-daemon.service \
