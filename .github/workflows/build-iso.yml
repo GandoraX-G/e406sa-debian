@@ -9,7 +9,7 @@ on:
   push:
     branches: [main]
     tags: ['v*']
-    paths: [build-iso.sh, verify-iso.sh, e406-aggiorna.sh, e406-tema.sh, sfondo-scuro.png, .github/workflows/build-iso.yml]
+    paths: [build-iso.sh, verify-iso.sh, e406-aggiorna.sh, .github/workflows/build-iso.yml]
 
 permissions:
   contents: read
@@ -17,7 +17,8 @@ permissions:
 jobs:
   iso:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # yami compila niri 26.04 e xwayland-satellite da sorgente (Debian 13 non li ha)
+    timeout-minutes: 240
     container:
       image: debian:trixie
       options: --privileged
@@ -38,7 +39,7 @@ jobs:
           sha256sum ./*.iso > SHA256SUMS
 
       # Controllo statico del contenuto di filesystem.squashfs: la console
-      # seriale non vede una rice incompleta o un file rimasto fuori.
+      # seriale non vede un desktop incompleto o un file rimasto fuori.
       - name: Verifica il contenuto della ISO
         shell: bash
         run: |

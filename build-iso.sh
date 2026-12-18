@@ -20,31 +20,40 @@ lb config \
 
 mkdir -p config/package-lists config/hooks/normal
 INC=config/includes.chroot
-mkdir -p $INC/etc/{systemd/journald.conf.d,sysctl.d,apt/apt.conf.d,profile.d,firefox-esr/policies}
-mkdir -p $INC/etc/skel/.config/{labwc,waybar}
+mkdir -p $INC/etc/{systemd/journald.conf.d,systemd/sleep.conf.d,sysctl.d,apt/apt.conf.d,profile.d,firefox-esr/policies}
+# Sospensione profonda (S3) per l'E406SA: systemd la sceglie prima di ogni
+# sospensione e ripiega su s2idle se il kernel non supporta deep.
+cat > $INC/etc/systemd/sleep.conf.d/60-e406.conf <<'EOF'
+[Sleep]
+MemorySleepMode=deep s2idle
+EOF
 
 cat > config/package-lists/e406.list.chroot <<'EOF'
 sudo user-setup locales console-setup keyboard-configuration
-dbus-user-session libpam-systemd polkitd lxpolkit
+dbus-user-session libpam-systemd polkitd
 systemd-zram-generator
 firmware-linux firmware-iwlwifi firmware-realtek firmware-atheros
 firmware-mediatek firmware-brcm80211 firmware-intel-graphics
 firmware-intel-sound firmware-sof-signed intel-microcode
 libgl1-mesa-dri mesa-va-drivers i965-va-driver vainfo
 network-manager wpasupplicant wireless-regdb bluez
-pipewire-audio wireplumber rtkit pavucontrol
-labwc xwayland waybar tofi foot swaybg mako-notifier
-swayidle gammastep brightnessctl grim slurp wlr-randr libnotify-bin
-pcmanfm imv micro wordgrinder-ncurses bash-completion procps
-tlp mpv earlyoom
-xdg-utils xdg-desktop-portal-wlr xdg-desktop-portal-gtk
-gvfs gvfs-backends udisks2 nano ca-certificates yad
-fonts-font-awesome fonts-jetbrains-mono fonts-terminus-otb
+pipewire-audio pipewire-pulse wireplumber pulseaudio-utils alsa-utils rtkit pavucontrol
+gnome-keyring power-profiles-daemon
+git curl openssh-client ca-certificates xz-utils
+kitty fastfetch btop wlsunset cliphist wl-clipboard
+grim brightnessctl playerctl xwayland
+xdg-utils xdg-desktop-portal xdg-desktop-portal-gnome xdg-desktop-portal-gtk
+qt6ct
+udisks2 gvfs gvfs-backends gvfs-fuse ffmpegthumbnailer libarchive-tools
+libmpv2 tesseract-ocr tesseract-ocr-eng zbar-tools
+libxkbcommon0 libpam0g fonts-noto-core fonts-noto-cjk
+nano yad bash-completion procps earlyoom swayidle
 gsettings-desktop-schemas dconf-gsettings-backend libglib2.0-bin
 calamares calamares-settings-debian qt6-wayland squashfs-tools libxml2-utils
 cracklib-runtime systemd-timesyncd wamerican fontconfig unattended-upgrades
 fonts-dejavu fonts-noto-color-emoji adwaita-icon-theme
 firefox-esr firefox-esr-l10n-it webext-ublock-origin-firefox
+
 EOF
 
 # Memoria ed eMMC
@@ -133,47 +142,58 @@ mkdir -p $INC/usr/local/{bin,share}
 cat > $INC/usr/local/share/e406-guida.txt <<'EOF'
 BENVENUTO!
 
-Aspetto: rice "LabWC Alpine Netbook" di Riccardo Palombo.
+Aspetto: niri con la shell yami (https://github.com/Trendorin/yami),
+leggera (circa 15 MB di memoria) e in pixel art. L'interfaccia di yami e'
+in inglese: l'italiano non c'e' ancora. Tutto si cambia da Impostazioni.
 
 SCORCIATOIE (Super = tasto Windows)
-  Super + H             Questa guida
-  Super + Spazio        Cerca e apri un programma
-  Super + Invio         Terminale
-  Super + Shift + Q     Chiudi la finestra
-  Super + F             Schermo intero
-  Super + Tab           Passa da una finestra all'altra
-  Super + frecce        Affianca la finestra
-  Super + 1-4           Cambia area di lavoro
+  Super + Spazio o D    Cerca e apri un programma
+  Super + T             Terminale (kitty)
+  Super + S             Impostazioni di yami (colori, barra, finestre...)
+  Super + E             File manager (yami-files)
+  Super + V             Appunti
+  Super + A             Centro di controllo (audio, rete, bluetooth)
+  Super + Tab           Panoramica delle finestre e delle aree
+  Super + Q             Chiudi la finestra
+  Super + F             Ingrandisci;  Super + Shift + F  schermo intero
+  Super + G             Finestra flottante o affiancata
+  Super + frecce o HJKL Sposta il fuoco; con Ctrl sposti la finestra
+  Super + 1-9           Cambia area di lavoro
+  Super + Escape        Blocca lo schermo
   Super + Shift + E     Spegni, riavvia, sospendi
-  Super + P             Schermata (screenshot)
+  Stamp (PrtSc)         Schermata (area, finestra o schermo)
+  Super + Shift + S     Schermata (seconda scorciatoia)
+  Super + Shift + /     Tutti i tasti
+  Super + Shift + G     Questa guida
 
-LA BARRA IN BASSO
-  a sinistra            Finestre aperte: clic per ridurle o riaprirle.
-                        Il titolo è tagliato: col mouse sul bottone
-                        vedi nome del programma e titolo intero.
-  DIARIO                Blocco note a tutto schermo
-  CALDO / NEUTRO        Colore dello schermo: clic per cambiarlo
-  WIFI                  Rete: clic apre la configurazione
-  BAT 87%               Batteria; "+" vuol dire in carica
-  data e ora            Ora del sistema
+LA BARRA
+  In alto: aree di lavoro, finestre aperte, orologio, rete, batteria,
+  volume e bandierine di stato. Clic destro sulla barra: menu rapido.
 
 COME SI USA
-  - Clic sul desktop: menu con programmi, rete, guida e spegnimento.
-    (Anche il tasto destro sul titolo di una finestra apre il suo menu.)
-  - Per installare: menu > Installa sul computer.
-  - Wi-Fi: menu > Rete.
-  - Dopo 10 minuti di inattività il PC va in sospensione.
-  - Tema scuro: dal terminale scrivi e406-tema scuro. Con
-    e406-tema chiaro torni ai colori della rice. Cambiano barra,
-    menu, notifiche, lanciatore e sfondo.
+  - Impostazioni (Super + S): colori (palette), sfondo, aspetto, barra,
+    finestre, schermi, tasti e lingua della tastiera.
+  - Il "modalita' leggera" e' gia' attiva per questo portatile (4 GB di
+    RAM): niente sfumature ne' animazioni. Si accende o spegne in
+    Impostazioni, sezione aspetto.
+  - Dopo 10 minuti di inattivita' yami blocca lo schermo, dopo 15 lo
+    spegne. A batteria, dopo 20 minuti il PC va in sospensione.
+  - Profilo energia: clicca il suo indicatore nella barra in alto.
+  - Per installare: lancia "e406-installa" dal terminale (Super + T).
+  - Wi-Fi: Impostazioni o il centro di controllo (Super + A), oppure
+    "nmtui" dal terminale.
+  - Audio: volume e uscita dal centro di controllo (Super + A) o con
+    "pavucontrol"; "alsamixer" dal terminale.
 
 PER NON RALLENTARE IL PC
   - Tieni aperte poche schede (2 o 3).
   - Chiudi il browser prima di giocare.
   - Per i video scegli al massimo 720p.
 
-AGGIORNARE IL SISTEMA (dal terminale, dopo l'installazione)
-  sudo apt update && sudo apt upgrade
+AGGIORNARE (dal terminale, dopo l'installazione)
+  yami update                      aggiorna la shell e i programmi di yami
+  sudo apt update && sudo apt upgrade    aggiorna il resto del sistema
+
 EOF
 cat > $INC/usr/local/bin/e406-guida <<'EOF'
 #!/bin/sh
@@ -196,386 +216,46 @@ chmod 755 $INC/usr/local/bin/e406-installa
 # reinstallare: copia interfaccia e file di sistema, con backup.
 install -m 755 ../e406-aggiorna.sh $INC/usr/local/bin/e406-aggiorna
 
-# Tema scuro a richiesta: aggiunge o toglie le regole scure di barra, menu,
-# notifiche e lanciatore. Il tema chiaro resta quello predefinito.
-install -m 755 ../e406-tema.sh $INC/usr/local/bin/e406-tema
-
-# Avvio grafico dal primo terminale, senza display manager
-cat > $INC/etc/profile.d/zz-labwc.sh <<'EOF'
+# Avvio sessione niri dal primo terminale, senza display manager. Prima di
+# entrare, e406-avvio corregge i percorsi di /etc/skel copiati nella home.
+cat > $INC/etc/profile.d/zz-niri.sh <<'EOF'
 if [ -z "${WAYLAND_DISPLAY:-}" ] && [ "$(tty)" = "/dev/tty1" ]; then
-    exec labwc
+    case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) PATH="$HOME/.local/bin:$PATH"; export PATH ;; esac
+    e406-avvio
+    exec niri-session
 fi
 EOF
 
-# Rice "LabWC Alpine Netbook" di Riccardo Palombo (licenza MIT), a una versione fissata
-RICE_SHA=cbe6a9bef2911f6d9d9996eda69af9c738500ece
-git init -q rice
-git -C rice fetch -q --depth 1 https://github.com/RiccardoPP/dotfiles "$RICE_SHA"
-git -C rice checkout -q FETCH_HEAD
-R=rice/LabWC-Alpine-Netbook
-SKEL=$INC/etc/skel
-cp -r $R/home/.config/. $SKEL/.config/
-mkdir -p $SKEL/{.themes,.icons,.fonts,pics/screenshot,note} $INC/usr/share/doc/e406-rice
-cp $R/home/pics/*.png $SKEL/pics/
-# Sfondo scuro per e406-tema: la stessa trama della rice con i colori scuri
-# della barra. Il file e' nel repository, non nella rice.
-install -m 644 ../sfondo-scuro.png $SKEL/pics/wool-scuro.png
-tar xf $R/WhiteSur-Light.tar.xz -C $SKEL/.themes/
-tar xzf $R/Haiku.gz -C $SKEL/.icons/
-unzip -q $R/ohsnap.zip -d $SKEL/.fonts/
-cp rice/LICENSE $INC/usr/share/doc/e406-rice/LICENSE
-rm -rf $SKEL/.config/waybar/{modules,config_top,style_top.css}
-rm -f $SKEL/.config/scripts/waybar_{top,bottom}.sh
-chmod +x $SKEL/.config/scripts/*
-
-# Adattamenti per Debian e per l'E406SA
-C=$SKEL/.config
-sed -i -e 's|^XCURSOR_THEME=.*|XCURSOR_THEME=Adwaita|' -e 's|^BROWSER=firefox$|BROWSER=firefox-esr|' $C/labwc/environment
-
-sed -i -e '/cursor-theme/d' \
-  -e 's|^swaybg -i pics/wool-linux.png -m center|swaybg -i "$HOME/pics/wool-linux.png" -m fill|' \
-  -e "s|'sudo zzz'|'systemctl suspend'|" \
-  -e "s|font-name 'Misc OhSnap 8'|font-name 'DejaVu Sans 10'|" $C/labwc/autostart
-printf 'lxpolkit &\ne406-guida &\n' >> $C/labwc/autostart
-
-sed -i -e 's|XF86_Audio|XF86Audio|g' -e 's|XF86_MonBrightness|XF86MonBrightness|g' \
-  -e 's|amixer sset Master 5%-|wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-|' \
-  -e 's|amixer sset Master 5%+|wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+|' \
-  -e 's|amixer sset Master toggle|wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle|' \
-  -e 's|identifier="Firefox"|identifier="firefox*"|' \
-  -e 's|<keybind key="W-Tab">|<keybind key="W-h"><action name="Execute" command="e406-guida"/></keybind>\n    &|' \
-  $C/labwc/rc.xml
-
-# Menu del desktop e delle finestre, in italiano. Senza un client-menu il
-# tasto destro sul titolo di una finestra non apriva niente.
-cat > $C/labwc/menu.xml <<'EOF'
-<?xml version="1.0" encoding="UTF-8"?>
-<openbox_menu>
-<menu id="root-menu" label="root-menu">
-  <menu id="Programmi" label="Programmi">
-    <item label="File manager"><action name="Execute"><command>pcmanfm</command></action></item>
-    <item label="Browser"><action name="Execute"><command>firefox-esr</command></action></item>
-    <item label="Discord"><action name="Execute"><command>firefox-esr https://discord.com/app</command></action></item>
-    <item label="Terminale"><action name="Execute"><command>foot</command></action></item>
-    <item label="Diario"><action name="Execute"><command>foot --title=Diario wordgrinder ~/note/start.wg</command></action></item>
-    <item label="Audio"><action name="Execute"><command>pavucontrol</command></action></item>
-    <item label="Video"><action name="Execute"><command>mpv --player-operation-mode=pseudo-gui</command></action></item>
-  </menu>
-  <separator/>
-  <item label="Rete"><action name="Execute"><command>foot nmtui</command></action></item>
-  <item label="Guida rapida"><action name="Execute"><command>e406-guida</command></action></item>
-  <item label="Installa sul computer"><action name="Execute"><command>e406-installa</command></action></item>
-  <separator/>
-  <item label="Sospendi"><action name="Execute"><command>systemctl suspend</command></action></item>
-  <item label="Riavvia"><action name="Execute"><command>systemctl reboot</command></action></item>
-  <item label="Spegni il computer"><action name="Execute"><command>systemctl poweroff</command></action></item>
-  <item label="Esci dalla sessione"><action name="Execute"><command>labwc --exit</command></action></item>
-</menu>
-<menu id="client-menu" label="client-menu">
-  <item label="Ingrandisci"><action name="ToggleMaximize"/></item>
-  <item label="Schermo intero"><action name="ToggleFullscreen"/></item>
-  <item label="Riduci a icona"><action name="Iconify"/></item>
-  <separator/>
-  <menu id="Aree" label="Manda all'area">
-    <item label="Area 1"><action name="SendToDesktop" to="1" follow="yes"/></item>
-    <item label="Area 2"><action name="SendToDesktop" to="2" follow="yes"/></item>
-    <item label="Area 3"><action name="SendToDesktop" to="3" follow="yes"/></item>
-    <item label="Area 4"><action name="SendToDesktop" to="4" follow="yes"/></item>
-  </menu>
-  <separator/>
-  <item label="Chiudi"><action name="Close"/></item>
-</menu>
-</openbox_menu>
-EOF
-
-# Menu di spegnimento (Super + Shift + E): voci e comandi in italiano
-cat > $C/scripts/tofi-power.sh <<'EOF'
+# Primo avvio: yami viene installato in /etc/skel durante la build, quindi
+# alcuni file (servizi D-Bus, registro degli aggiornamenti) portano scritto
+# /etc/skel/.local/bin. Qui il percorso diventa quello della home vera.
+cat > $INC/usr/local/bin/e406-avvio <<'EOF'
 #!/bin/sh
-# Rice "LabWC Alpine Netbook" di Riccardo Palombo: le voci erano in inglese e
-# i comandi usavano sudo, che qui non serve (polkit se ne occupa).
-case $(printf '%s\n' "Sospendi" "Riavvia" "Spegni il computer" "Esci dalla sessione" \
-    | tofi -c ~/.config/tofi/config_power_bottom "$@") in
-    "Sospendi")
-        systemctl suspend
-        ;;
-    "Riavvia")
-        systemctl reboot
-        ;;
-    "Spegni il computer")
-        systemctl poweroff
-        ;;
-    "Esci dalla sessione")
-        labwc --exit
-        ;;
-esac
+set -eu
+[ -n "${HOME:-}" ] && [ "$HOME" != "/etc/skel" ] || exit 0
+for d in "$HOME/.config" "$HOME/.local"; do
+    [ -d "$d" ] || continue
+    grep -rlIZ --exclude-dir=src --exclude-dir=modules --exclude-dir=fonts \
+        "/etc/skel" "$d" 2>/dev/null \
+        | xargs -0 -r sed -i "s|/etc/skel|$HOME|g" || true
+done
 EOF
-chmod 755 $C/scripts/tofi-power.sh
+chmod 755 $INC/usr/local/bin/e406-avvio
 
-# La rice stampava due glifi privati (luna e sole) presi dal font Ohsnap: dove
-# il font non arriva restano quadratini. Il modulo della barra ora legge testo.
-cat > $C/scripts/gammastep.sh <<'EOF'
+# Sospensione automatica dopo 20 minuti di inattivita' (la lancia swayidle
+# da config.kdl), ma solo a batteria: con l'alimentatore collegato il PC resta
+# acceso. yami blocca lo schermo prima di ogni sospensione.
+cat > $INC/usr/local/bin/e406-sospendi <<'EOF'
 #!/bin/sh
-# Rice "LabWC Alpine Netbook" di Riccardo Palombo, adattato: testo al posto
-# delle icone, e chiusura gentile di gammastep invece di kill -9.
-if [ "${1:-}" = "toggle" ]; then
-    if pgrep -x gammastep >/dev/null 2>&1; then
-        pkill -x gammastep
-    else
-        gammastep -O 5600 >/dev/null 2>&1 &
+for p in /sys/class/power_supply/*; do
+    [ -r "$p/type" ] || continue
+    if [ "$(cat "$p/type")" = "Mains" ] && [ "$(cat "$p/online" 2>/dev/null)" = "1" ]; then
+        exit 0
     fi
-fi
-
-if pgrep -x gammastep >/dev/null 2>&1; then
-    printf 'CALDO\n'
-else
-    printf 'NEUTRO\n'
-fi
+done
+systemctl suspend
 EOF
-chmod 755 $C/scripts/gammastep.sh
-
-# Barra in basso: solo etichette di testo. I glifi Font Awesome e Nerd Font
-# della rice originale (wifi, batteria, matita) dipendono da un font che qui
-# non c'e' e diventavano quadratini.
-# Il taskbar non ha un'opzione max-length in waybar 0.12: la lunghezza si
-# limita nella stringa di formato. Mostriamo il titolo della finestra tagliato
-# a 14 caratteri ({title:.14}); il titolo intero resta nel tooltip.
-cat > $C/waybar/config <<'EOF'
-{
-    "layer": "bottom",
-    "position": "bottom",
-    "height": 28,
-    "margin": "0 4 4 4",
-    "spacing": 10,
-    "modules-left": ["wlr/taskbar"],
-    "modules-right": ["custom/write", "custom/gammastep", "network", "battery", "clock"],
-
-    "wlr/taskbar": {
-        "format": "{title:.14}",
-        "icon-size": 18,
-        "icon-theme": "Haiku",
-        "on-click": "minimize-raise",
-        "on-click-middle": "close",
-        "tooltip-format": "{name}: {title}",
-        "sort-by-app-id": true
-    },
-
-    "custom/write": {
-        "format": "DIARIO",
-        "on-click": "foot --title=Diario wordgrinder ~/note/start.wg",
-        "tooltip": false
-    },
-
-    "custom/gammastep": {
-        "format": "{}",
-        "tooltip": false,
-        "interval": 10,
-        "exec": "$HOME/.config/scripts/gammastep.sh",
-        "on-click": "$HOME/.config/scripts/gammastep.sh toggle"
-    },
-
-    "network": {
-        "format-wifi": "WIFI",
-        "format-ethernet": "LAN",
-        "format-linked": "RETE",
-        "format-disconnected": "WIFI OFF",
-        "format-disabled": "WIFI OFF",
-        "tooltip-format": "{essid} [{signalStrength}%]",
-        "tooltip-format-ethernet": "{ifname}",
-        "tooltip-format-disconnected": "Nessuna rete",
-        "on-click": "foot nmtui",
-        "on-click-right": "foot nmtui"
-    },
-
-    "battery": {
-        "states": { "warning": 15, "critical": 5 },
-        "format": "BAT {capacity}%",
-        "format-charging": "BAT {capacity}% +",
-        "tooltip-format": "{capacity}% - {power} W"
-    },
-
-    "clock": {
-        "format": "{:%d/%m %H:%M}",
-        "format-alt": "{:%d/%m/%Y %H:%M}",
-        "tooltip": false
-    }
-}
-EOF
-
-cat > $C/waybar/style.css <<'EOF'
-/* Rice "LabWC Alpine Netbook" di Riccardo Palombo, sfoltita: via le regole
-   dei moduli che non usiamo e i glifi al posto del testo. */
-* {
-    font-family: "JetBrains Mono", "DejaVu Sans", sans-serif;
-    font-size: 11px;
-    font-weight: bold;
-    margin-top: 1px;
-}
-
-window#waybar {
-    background-color: transparent;
-    color: #000000;
-}
-
-window#waybar.hidden {
-    opacity: 0.2;
-}
-
-button {
-    border: none;
-    border-radius: 0;
-}
-
-/* Il tema del desktop disegna l'ombra anche sui bottoni della barra */
-button:hover {
-    background: inherit;
-    box-shadow: none;
-}
-
-#taskbar {
-    padding-top: 0;
-    margin: 0;
-}
-
-#taskbar button {
-    background-color: #FFFACD;
-    margin-right: 2px;
-    color: #000000;
-    padding: 0 8px;
-    border: 1px solid #000000;
-}
-
-#taskbar button:hover {
-    background-color: #FFCD1C;
-}
-
-#taskbar button.active {
-    background-color: #22AA99;
-    color: #000000;
-}
-
-.modules-left {
-    margin: 0;
-    padding: 0;
-}
-
-.modules-right {
-    padding: 0 4px;
-    background-color: #FFFACD;
-    border: 1px solid #000000;
-}
-
-#custom-write,
-#custom-gammastep,
-#network,
-#battery,
-#clock {
-    padding: 0 6px;
-}
-
-/* Stato della barra con i colori della rice: crema #FFFACD, giallo #FFCD1C,
-   viola #281733, nero. Contrasti sul testo: nero su giallo 14:1, nero su
-   rosso 5,2:1, crema su viola 16:1. Prima c'erano un grigio e un rosso fuori
-   palette (#5f5f57, #B00020).
-   Sono blocchi su una riga perche' l'hook 0200 e verify-iso.sh li cercano
-   come testo esatto. */
-#network.disconnected, #network.disabled { background-color: #281733; color: #FFFACD; }
-
-#battery.warning:not(.charging) { background-color: #FFCD1C; color: #000000; }
-
-#battery.critical:not(.charging) { background-color: #FF0000; color: #000000;
-    animation-name: blink;
-    animation-duration: 1s;
-    animation-timing-function: linear;
-    animation-iteration-count: infinite;
-    animation-direction: alternate;
-}
-
-@keyframes blink {
-    to {
-        background-color: #000000;
-        color: #FFFACD;
-    }
-}
-
-tooltip {
-    background-color: #281733;
-    border: 1px solid #000000;
-    border-radius: 0;
-    padding: 0;
-}
-
-tooltip label {
-    color: #FFFFFF;
-    padding: 0 6px;
-}
-EOF
-
-# Notifiche: il font della rice (Ohsnap) non ha tutte le lettere accentate,
-# e la finestra era larga 120 px. Testo in JetBrains Mono, piu' larga.
-cat > $C/mako/config <<'EOF'
-sort=-time
-layer=overlay
-background-color=#FFFACD
-text-color=#000000
-width=280
-outer-margin=4
-padding=8
-border-size=1
-border-color=#000000
-border-radius=0
-icons=0
-default-timeout=5000
-font=JetBrains Mono 10
-text-alignment=left
-max-visible=3
-
-[urgency=high]
-background-color=#FF0000
-border-color=#000000
-default-timeout=8000
-EOF
-
-# Launcher (Super + Spazio) e menu di spegnimento: font con tutti i caratteri
-sed -i -e 's|^font = Misc OhSnap Bold$|font = JetBrains Mono Bold|' \
-    -e 's|^font-size = 9$|font-size = 12|' \
-    -e 's|^height = 26$|height = 30|' $C/tofi/config
-sed -i -e 's|^font = Misc OhSnap Bold$|font = JetBrains Mono Bold|' \
-    -e 's|^font-size = 9$|font-size = 11|' \
-    -e 's|^height = 26$|height = 28|' \
-    -e 's|^prompt-text = .*$|prompt-text = "Vuoi davvero uscire?"|' \
-    $C/tofi/config_power_bottom
-
-# Selezione leggibile: crema su nero (tofi >= 0.8 colora anche lo sfondo della
-# riga scelta); prima era crema su verde acqua, contrasto 2,8:1.
-sed -i -e 's|^selection-color = #FFFACD$|selection-color = #000000|' \
-    -e 's|^#selection-background = #FFFFFF$|selection-background = #FFFACD|' $C/tofi/config
-sed -i -e 's|^selection-color = #FF0000$|selection-color = #FFFACD\nselection-background = #281733|' \
-    $C/tofi/config_power_bottom
-
-# Il menu sceglieva la voce attiva con testo crema su verde acqua (2,8:1):
-# la voce sotto il puntatore era la meno leggibile. Ora e' crema con testo nero.
-sed -i -e 's|^ menu.items.active.bg.color: #22AA99$| menu.items.active.bg.color: #FFFACD|' \
-    -e 's|^ menu.items.active.text.color: #FFFACD$| menu.items.active.text.color: #000000|' \
-    $C/labwc/themerc-override
-grep -q 'menu.items.active.bg.color: #FFFACD' $C/labwc/themerc-override
-
-# Il font Terminus della rice non viene trovato su Debian
-sed -i 's|^font=.*|font=JetBrains Mono:size=10|' $C/foot/foot.ini
-grep -q '^font=JetBrains Mono:size=10$' $C/foot/foot.ini
-
-# Nel tema monokai-stone il nero (#403E41) sullo sfondo #3b224c ha un contrasto
-# di 1,3:1, cioè il testo colorato di nero è invisibile: lo schiariamo.
-sed -i 's|^regular0=403E41$|regular0=9a92b8|' $C/foot/monokai-stone
-grep -q '^regular0=9a92b8$' $C/foot/monokai-stone
-
-# Anche bright0 (#727072) resta sotto la soglia di leggibilità 3:1 sullo
-# sfondo #3b224c (2,8:1): lo schiariamo appena, restando più chiaro di regular0.
-sed -i 's|^bright0=727072$|bright0=a2a0ae|' $C/foot/monokai-stone
-grep -q '^bright0=a2a0ae$' $C/foot/monokai-stone
-
-# mpv: decodifica video sulla GPU, profilo leggero
-mkdir -p $C/mpv
-printf 'hwdec=vaapi\nprofile=fast\n' > $C/mpv/mpv.conf
+chmod 755 $INC/usr/local/bin/e406-sospendi
 
 # cracklib-runtime non contiene alcun dizionario: update-cracklib lo costruisce
 # dalle parole in /usr/share/dict, che senza wamerican è vuota. In quel caso
@@ -645,168 +325,186 @@ echo "Aggiornamenti di sicurezza automatici configurati"
 EOF
 chmod +x config/hooks/normal/0400-aggiornamenti.hook.chroot
 
-# Ferma la compilazione se manca un programma usato dalla rice o se un
-# adattamento ha smesso di combaciare con la versione fissata della rice
-cat > config/hooks/normal/0200-rice.hook.chroot <<'EOF'
+# yami (Trendorin/yami): la shell pixel-art per niri, con file manager,
+# visualizzatore, lettore video e screenshot. Versione fissata (v3.1.0, binari
+# firmati della Release); niri 26.04 e xwayland-satellite vengono compilati
+# qui perche' Debian 13 non li ha.
+# L'installatore gira nel chroot e mette tutto in /etc/skel: ogni utente
+# nuovo lo ritrova nella sua home. Niente schermo di login (greetd): la
+# sessione parte dal primo terminale come prima.
+cat > config/hooks/normal/0200-yami.hook.chroot <<'EOF'
 #!/bin/sh
-set -e
-for c in labwc waybar tofi tofi-drun foot swaybg mako swayidle gammastep pcmanfm wordgrinder notify-send grim mpv tlp xmllint fc-match; do
+set -eu
+
+YAMI_TAG=v3.1.0
+SKEL=/etc/skel
+
+for c in git curl ssh-keygen apt-get fc-cache; do
     command -v "$c" >/dev/null || { echo "Manca il programma $c"; exit 1; }
 done
 
-D=/etc/skel/.config
+# adw-gtk3 (il tema GTK3 di yami) non e' in Debian 13: prendiamo il tema
+# dalla Release del progetto e lo mettiamo in /usr/share/themes. Non serve
+# registrarlo in dpkg: yami lo usa dal tema GTK e non lo reinstalla da apt.
+ADW_VER=v6.5
+ADW_SHA256=a81780fadfc432be0fc3d89c4ebb41aa28e4f032d42c36f9789c57dd10cfa41c
+ADW_TMP=$(mktemp -d)
+curl -fsSL --proto '=https' --proto-redir '=https' \
+    -o "$ADW_TMP/adw.tar.xz" "https://github.com/lassekongo83/adw-gtk3/releases/download/$ADW_VER/adw-gtk3$ADW_VER.tar.xz"
+printf '%s  %s\n' "$ADW_SHA256" "$ADW_TMP/adw.tar.xz" | sha256sum -c - >/dev/null
+mkdir -p /usr/share/themes
+tar -xJf "$ADW_TMP/adw.tar.xz" -C /usr/share/themes
+rm -rf "$ADW_TMP"
+
+export HOME=$SKEL
+export YAMI_AS_ROOT=1
+export PATH="$SKEL/.local/bin:/root/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+SRC="$SKEL/.local/share/yami/src"
+rm -rf "$SRC"
+mkdir -p "${SRC%/*}"
+git clone --quiet --depth 1 --branch "$YAMI_TAG" https://github.com/Trendorin/yami.git "$SRC"
+cd "$SRC"
+
+# --full: tutto subito (nessuna prima configurazione al primo accesso).
+# --no-login: niente greetd, la sessione parte da /etc/profile.d/zz-niri.sh.
+# --no-fork: niente yami-niri (un fork di niri per i giochi: qui non serve e
+# allungherebbe la build).
+# --no-count: nessuna richiesta anonima durante la build.
+bash install.sh --yes --full --no-count --no-anim \
+    --lang en --palette dusk --look matte --theme dark --font sans \
+    --restyle "gtk qt cursor kitty fastfetch btop firefox" \
+    --no-connect --no-login --no-games --no-fork
+
+mkdir -p /usr/share/doc/e406-yami
+install -m 644 "$SRC/LICENSE" /usr/share/doc/e406-yami/LICENSE
+
+# In chroot systemd non gira, quindi l'installatore di yami non scrive i due
+# file che mettono ~/.local/bin nel PATH della sessione: li scriviamo qui,
+# altrimenti niri non troverebbe yami-shell all'avvio.
+mkdir -p "$SKEL/.config/environment.d" "$SKEL/.config/systemd/user/niri.service.d"
+printf '%s\n' '# YAMI: la shell sta in ~/.local/bin' 'PATH=${HOME}/.local/bin:${PATH}' \
+    > "$SKEL/.config/environment.d/60-yami-path.conf"
+printf '%s\n' '# yami: ~/.local/bin nel PATH di niri anche se niri-session ha importato un PATH senza' \
+    '[Service]' \
+    "ExecStartPre=/bin/sh -c 'case \":\$PATH:\" in *\":\$HOME/.local/bin:\"*) ;; *) systemctl --user set-environment PATH=\"\$HOME/.local/bin:\$PATH\";; esac'" \
+    > "$SKEL/.config/systemd/user/niri.service.d/60-yami-path.conf"
+
+# niri-session avvia niri.service con systemctl --user: senza queste due
+# unita' (che l'installatore scrive solo se systemd e' in esecuzione) la
+# sessione non partirebbe. Sono quelle di niri 26.04, con il percorso di
+# /usr/local/bin.
+mkdir -p /etc/systemd/user
+cat > /etc/systemd/user/niri.service <<'EOF_UNIT'
+[Unit]
+Description=A scrollable-tiling Wayland compositor
+BindsTo=graphical-session.target
+Before=graphical-session.target
+Wants=graphical-session-pre.target
+After=graphical-session-pre.target
+
+Wants=xdg-desktop-autostart.target
+Before=xdg-desktop-autostart.target
+
+[Service]
+Slice=session.slice
+Type=notify
+ExecStart=/usr/local/bin/niri --session
+EOF_UNIT
+cat > /etc/systemd/user/niri-shutdown.target <<'EOF_TARGET'
+[Unit]
+Description=Shutdown running niri session
+DefaultDependencies=no
+StopWhenUnneeded=true
+
+Conflicts=graphical-session.target graphical-session-pre.target
+After=graphical-session.target graphical-session-pre.target
+EOF_TARGET
+
+# La modalita' leggera dipende dalla macchina su cui gira l'installatore:
+# qui gira il runner di GitHub, non il portatile. La forziamo per l'E406SA
+# (4 GB di RAM), si spegne dalle impostazioni di yami.
+"$SKEL/.local/bin/yami-shell" config set lite true
+
+# Super + Shift + G apre la guida rapida, che si apre anche a ogni accesso
+cat >> "$SKEL/.config/niri/config.kdl" <<'EOF_KDL'
+
+// e406: guida rapida a ogni avvio e con Super + Shift + G
+spawn-at-startup "e406-guida"
+// e406: a batteria, dopo 20 minuti di inattivita' sospende; yami blocca lo
+// schermo prima di ogni sospensione e lo blocca/spegne da solo dopo 10/15 min
+spawn-at-startup "swayidle" "-w" "timeout" "1200" "e406-sospendi"
+EOF_KDL
+"$SKEL/.local/bin/yami-shell" config set customBinds '[{"key":"Mod+Shift+G","cmd":"e406-guida"}]'
+"$SKEL/.local/bin/yami-shell" niri write
+
+# Niente prima configurazione al primo accesso e niente residui della build
+rm -f "$SKEL/.local/state/yami/first-run"
+rm -rf "$SKEL/.cache" "$SKEL/.cargo" "$SKEL/.rustup"
+
 controlla () {
-    grep -qF -- "$2" "$1" || { echo "Adattamento non applicato: manca \"$2\" in $1"; exit 1; }
+    grep -qF -- "$2" "$1" || { echo "Installa yami non riuscita: manca \"$2\" in $1"; exit 1; }
 }
-
-controlla "$D/labwc/environment"    'XCURSOR_THEME=Adwaita'
-controlla "$D/labwc/environment"    'BROWSER=firefox-esr'
-controlla "$D/labwc/autostart"      'wool-linux.png'
-controlla "$D/labwc/autostart"      'systemctl suspend'
-controlla "$D/labwc/rc.xml"         'wpctl set-volume'
-controlla "$D/labwc/rc.xml"         'command="e406-guida"'
-controlla "$D/labwc/rc.xml"         'identifier="firefox*"'
-controlla "$D/scripts/tofi-power.sh" 'systemctl reboot'
-controlla "$D/scripts/tofi-power.sh" 'Esci dalla sessione'
-controlla "$D/scripts/gammastep.sh"   'CALDO'
-
-# Etichette della barra e voci del menu: testi, non icone di font esterni
-controlla "$D/waybar/config"        '"format": "{title:.14}"'
-controlla "$D/waybar/config"        '"sort-by-app-id": true'
-controlla "$D/waybar/config"        '"format": "DIARIO"'
-controlla "$D/waybar/config"        '"format-wifi": "WIFI"'
-controlla "$D/waybar/config"        '"format": "BAT {capacity}%"'
-controlla "$D/waybar/config"        '"format": "{:%d/%m %H:%M}"'
-controlla "$D/waybar/style.css"     'font-family: "JetBrains Mono"'
-controlla "$D/waybar/style.css"     '#network.disconnected, #network.disabled { background-color: #281733; color: #FFFACD; }'
-controlla "$D/waybar/style.css"     '#battery.warning:not(.charging) { background-color: #FFCD1C; color: #000000; }'
-controlla "$D/waybar/style.css"     '#battery.critical:not(.charging) { background-color: #FF0000; color: #000000;'
-controlla "$D/mako/config"          'font=JetBrains Mono 10'
-controlla "$D/labwc/menu.xml"       'id="client-menu"'
-controlla "$D/labwc/menu.xml"       'Spegni il computer'
-controlla "$D/tofi/config_power_bottom" 'Vuoi davvero uscire?'
-
-# Tema scuro: e406-tema aggiunge le regole scure in fondo a style.css e
-# cambia i colori di menu, notifiche e lanciatore. Il blocco deve esserci,
-# altrimenti "e406-tema scuro" non farebbe niente.
-[ -x /usr/local/bin/e406-tema ] || { echo "Manca /usr/local/bin/e406-tema"; exit 1; }
-controlla /usr/local/bin/e406-tema 'e406-tema scuro: inizio'
-controlla /usr/local/bin/e406-tema 'background-color: #281733;'
-
-# Sfondo scuro: senza questo file "e406-tema scuro" lascerebbe lo sfondo
-# chiaro. Il controllo legge i primi byte, cioe' la firma PNG.
-[ -f /etc/skel/pics/wool-scuro.png ] || { echo "Manca lo sfondo scuro pics/wool-scuro.png"; exit 1; }
-firma=$(head -c 8 /etc/skel/pics/wool-scuro.png | od -An -tx1 | tr -d ' \n')
-[ "$firma" = "89504e470d0a1a0a" ] || { echo "pics/wool-scuro.png non e' un PNG (firma $firma)"; exit 1; }
-controlla /usr/local/bin/e406-tema 'pics/wool-scuro.png'
-
-# Un byte fuori da ASCII in questi file vuol dire un glifo privato del font
-# della rice (o un accento scritto male): sulla barra diventa un quadratino.
-# Il testo della guida e' escluso: li' gli accenti sono voluti.
-solo_ascii () {
-    fuori=$(LC_ALL=C tr -d '\000-\177' < "$1" | wc -c)
-    [ "$fuori" -eq 0 ] || {
-        echo "Caratteri non ASCII in $1 ($fuori byte): la barra li mostra come quadratini"
-        exit 1
-    }
-}
-for f in "$D"/waybar/config "$D"/waybar/style.css "$D"/mako/config \
-    "$D"/labwc/menu.xml "$D"/tofi/config "$D"/tofi/config_power \
-    "$D"/tofi/config_power_bottom "$D"/scripts/tofi-power.sh \
-    "$D"/scripts/gammastep.sh
-do
-    solo_ascii "$f"
+for c in niri niri-session xwayland-satellite kitty yami-shell; do
+    command -v "$c" >/dev/null || { echo "Manca il programma $c"; exit 1; }
 done
-echo "Interfaccia: etichette di testo, nessun glifo di font mancante"
-
-for f in "$D/labwc/rc.xml" "$D/labwc/menu.xml"; do
-    xmllint --noout "$f" || { echo "XML non valido: $f"; exit 1; }
-done
-
-# Se il nome del font non esiste, fontconfig ripiega su un font proporzionale
-# (tipicamente DejaVu Sans) e foot rende il terminale illeggibile.
-famiglia=$(fc-match --format='%{family}\n' "JetBrains Mono" | head -1)
-[ "$famiglia" = "JetBrains Mono" ] || {
-    echo "Font JetBrains Mono non disponibile: fontconfig propone \"$famiglia\""
-    exit 1
-}
-
-# Contrasto WCAG 2.1 dei 16 colori della palette rispetto allo sfondo: sotto
-# 3:1 il testo scritto con quello slot è illeggibile. È successo davvero con
-# regular0=403E41 sullo sfondo #3b224c, che stava a 1,3:1.
-tema=$(sed -n 's|^include=~/\.config/foot/\(.*\)$|\1|p' "$D/foot/foot.ini" | head -1)
-tema="$D/foot/${tema:-monokai-stone}"
-[ -f "$tema" ] || { echo "Palette del terminale non trovata: $tema"; exit 1; }
-if contrasto=$(awk -v soglia=3 '
-BEGIN {
-    hex = "0123456789abcdef"
-    for (i = 1; i <= 16; i++) valore[substr(hex, i, 1)] = i - 1
-}
-function dec(byte) { return 16 * valore[substr(byte, 1, 1)] + valore[substr(byte, 2, 1)] }
-function lin(c) {
-    c /= 255
-    if (c <= 0.03928) return c / 12.92
-    return ((c + 0.055) / 1.055) ^ 2.4
-}
-function lum(h) {
-    return 0.2126 * lin(dec(substr(h, 1, 2))) + 0.7152 * lin(dec(substr(h, 3, 2))) + 0.0722 * lin(dec(substr(h, 5, 2)))
-}
-{
-    sub(/#.*/, "")
-    i = index($0, "=")
-    if (i == 0) next
-    chiave = substr($0, 1, i - 1)
-    gsub(/[ \t]/, "", chiave)
-    colore = tolower(substr($0, i + 1))
-    gsub(/[ \t]/, "", colore)
-    if (colore !~ /^[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]$/) next
-    if (chiave == "background") sfondo = colore
-    else if (chiave ~ /^(regular|bright)[0-7]$/) slot[chiave] = colore
-}
-END {
-    if (sfondo == "") { print "manca background nella palette"; exit 1 }
-    luminosita = lum(sfondo)
-    bassi = 0
-    printf "sfondo=%s\n", sfondo
-    for (n = 0; n < 16; n++) {
-        gruppo = (n < 8) ? "regular" : "bright"
-        chiave = gruppo "" (n % 8)
-        if (!(chiave in slot)) { printf "MANCA %s\n", chiave; bassi++; continue }
-        colore = slot[chiave]
-        l = lum(colore)
-        if (l > luminosita) rapporto = (l + 0.05) / (luminosita + 0.05)
-        else rapporto = (luminosita + 0.05) / (l + 0.05)
-        printf "%s=%s %.2f:1\n", chiave, colore, rapporto
-        if (rapporto < soglia) {
-            if (chiave == "regular0" && colore == sfondo) printf "  (regular0 uguale allo sfondo: tollerato)\n"
-            else { printf "  BASSO: %s=%s su sfondo %s, contrasto %.2f:1\n", chiave, colore, sfondo, rapporto; bassi++ }
-        }
-    }
-    if (bassi > 0) exit 1
-}
-' "$tema"); then
-    echo "$contrasto"
-    echo "Contrasto della palette: tutti i 16 colori almeno 3:1 rispetto allo sfondo"
-else
-    echo "$contrasto"
-    echo "Palette illeggibile: almeno un colore sotto 3:1 rispetto allo sfondo"
-    exit 1
-fi
+[ -x "$SKEL/.local/bin/yami-shell" ] || { echo "Manca yami-shell in /etc/skel"; exit 1; }
+[ -x /usr/local/bin/niri ] || { echo "Manca niri 26.04 in /usr/local/bin"; exit 1; }
+niri --version | grep -q ' 26\.04' || { echo "niri non e' la 26.04: $(niri --version)"; exit 1; }
+controlla "$SKEL/.config/niri/config.kdl" 'include optional=true "~/.config/yami/niri/yami.kdl"'
+controlla "$SKEL/.config/niri/config.kdl" 'spawn-at-startup "e406-guida"'
+controlla "$SKEL/.config/niri/config.kdl" 'e406-sospendi'
+controlla "$SKEL/.config/yami/niri/yami.kdl" 'until yami-shell'
+controlla "$SKEL/.config/yami/niri/binds.kdl" 'layout "it"'
+[ -f /usr/share/themes/adw-gtk3/gtk-3.0/gtk.css ] || { echo "Manca il tema adw-gtk3"; exit 1; }
+[ -f /usr/share/themes/adw-gtk3-dark/gtk-3.0/gtk.css ] || { echo "Manca il tema adw-gtk3-dark"; exit 1; }
+controlla "$SKEL/.config/yami/shell.json" '"palette": "dusk"'
+controlla "$SKEL/.config/yami/shell.json" '"lite": true'
+controlla "$SKEL/.config/yami/shell.json" 'e406-guida'
+controlla "$SKEL/.config/kitty/kitty.conf" 'include yami.conf'
+controlla "$SKEL/.config/environment.d/60-yami-path.conf" '.local/bin'
+controlla "$SKEL/.local/share/dbus-1/services/org.freedesktop.impl.portal.desktop.yami.service" "$SKEL/.local/bin/yami-files"
+echo "yami installato in /etc/skel: niri $(niri --version | awk '{print $2}')"
 EOF
-chmod +x config/hooks/normal/0200-rice.hook.chroot
+chmod +x config/hooks/normal/0200-yami.hook.chroot
 
 cat > config/hooks/normal/0100-servizi.hook.chroot <<'EOF'
 #!/bin/sh
 set -e
+# Tastiera italiana anche nella sessione live e nei file di yami scritti qui:
+# live-config sostituisce XKBLAYOUT col parametro keyboard-layouts=it.
+cat > /etc/default/keyboard <<'EOF_KB'
+XKBMODEL="pc105"
+XKBLAYOUT="it"
+XKBVARIANT=""
+XKBOPTIONS=""
+BACKSPACE="guess"
+EOF_KB
+
 # Con 4 GB di RAM, quando la memoria si riempie il kernel uccide un processo
 # solo dopo secondi di blocco totale (e con lo swap sulla eMMC molti di più):
 # earlyoom interviene prima. Fa lo stesso mestiere di systemd-oomd, quindi ne
 # lasciamo attivo uno solo.
 systemctl mask systemd-oomd.service
 systemctl enable earlyoom.service
-systemctl is-enabled earlyoom.service >/dev/null || {
-    echo "earlyoom non abilitato"; exit 1
+# I nomi sono quelli di /proc/pid/comm (troncati a 15 caratteri): il desktop
+# (niri, yami) non va mai ucciso; prima di tutto si chiude il browser.
+cat > /etc/default/earlyoom <<'EOF_OOM'
+EARLYOOM_ARGS="-r 3600 --ignore '^(init|systemd|systemd-logind|dbus-daemon|sshd|Xorg|X|login|niri|yami-shell|yami-agents)$' --avoid '^(NetworkManager|bluetoothd|pipewire|wireplumber)$' --prefer '^(firefox-esr|firefox|Web Content|Isolated Web Co|RDD Process|Socket Process|Utility Process|kitty|yami-play|mpv|yami-files|yami-view)$'"
+EOF_OOM
+grep -q 'yami-shell' /etc/default/earlyoom || {
+    echo "Configurazione earlyoom mancante"; exit 1
 }
+# Rete, Bluetooth e profili di alimentazione: yami li usa per Wi-Fi, menu di
+# rete, cuffie e profilo energia. TLP non c'e': su Debian va in conflitto con
+# power-profiles-daemon, che e' quello che yami comanda.
+systemctl enable NetworkManager.service bluetooth.service power-profiles-daemon.service
+for u in earlyoom.service NetworkManager.service bluetooth.service power-profiles-daemon.service; do
+    systemctl is-enabled "$u" >/dev/null || { echo "$u non abilitato"; exit 1; }
+done
+if dpkg -s tlp >/dev/null 2>&1; then
+    echo "tlp e' installato e va in conflitto con power-profiles-daemon"; exit 1
+fi
 
 # Lo zram si attiva con un generatore di systemd letto all'avvio: se manca il
 # generatore, la configurazione o il modulo, la macchina finisce a swappare
@@ -819,6 +517,12 @@ grep -q '^zram-size' /etc/systemd/zram-generator.conf || {
 }
 ls /lib/modules/*/kernel/drivers/block/zram/zram.ko* >/dev/null 2>&1 || {
     echo "Manca il modulo zram nel kernel installato"; exit 1
+}
+# fstrim.timer fa il TRIM della eMMC una volta a settimana: senza, la eMMC
+# tiene occupati blocchi cancellati e rallenta. Lo abilitiamo esplicitamente.
+systemctl enable fstrim.timer
+systemctl is-enabled fstrim.timer >/dev/null || {
+    echo "fstrim.timer non abilitato"; exit 1
 }
 # apt-daily*.timer fanno girare unattended-upgrades: li abilitiamo
 # esplicitamente, così gli aggiornamenti non dipendono dai preset.

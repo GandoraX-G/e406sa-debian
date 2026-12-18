@@ -3,7 +3,7 @@
 # live/filesystem.squashfs con unsquashfs (senza montarlo né estrarlo) per
 # controllare che contenga davvero le configurazioni che build-iso.sh dice di
 # aver applicato. Serve a scoprire in CI quello che la console seriale non
-# mostra: un file rimasto fuori dall'immagine, una rice incompleta, un
+# mostra: un file rimasto fuori dall'immagine, un desktop incompleto, un
 # aggiornamento automatico configurato male.
 #
 # Uso: sudo ./verify-iso.sh e406-build/live-image-amd64.hybrid.iso
@@ -94,86 +94,67 @@ unita_abilitata () {
         END { exit !trovato }' || errore "unità $1 non abilitata"
 }
 
-# 1. La rice è finita in /etc/skel, quindi nel profilo dell'utente installato
+# 1. Il desktop yami e' finito in /etc/skel, quindi nel profilo dell'utente
+# installato: niri, la shell e i moduli stanno nella home.
 for f in \
-    etc/skel/.config/labwc/rc.xml \
-    etc/skel/.config/labwc/menu.xml \
-    etc/skel/.config/labwc/autostart \
-    etc/skel/.config/labwc/environment \
-    etc/skel/.config/foot/foot.ini \
-    etc/skel/.config/foot/monokai-stone \
-    etc/skel/.config/waybar/config \
-    etc/skel/.config/waybar/style.css \
-    etc/skel/.config/mpv/mpv.conf \
-    etc/skel/.config/scripts/tofi-power.sh \
-    etc/skel/pics/wool-linux.png \
-    etc/skel/pics/wool-scuro.png \
-    etc/skel/.themes/WhiteSur-Light \
-    etc/skel/.icons/Haiku \
-    etc/skel/.fonts/ohsnap \
-    usr/local/bin/e406-tema \
-    usr/share/doc/e406-rice/LICENSE
+    etc/skel/.config/niri/config.kdl \
+    etc/skel/.config/yami/shell.json \
+    etc/skel/.config/yami/niri/yami.kdl \
+    etc/skel/.config/yami/niri/binds.kdl \
+    etc/skel/.config/environment.d/60-yami-path.conf \
+    etc/skel/.config/systemd/user/niri.service.d/60-yami-path.conf \
+    etc/skel/.config/kitty/kitty.conf \
+    etc/skel/.config/kitty/yami.conf \
+    etc/skel/.local/bin/yami-shell \
+    etc/skel/.local/bin/yami \
+    etc/skel/.local/bin/yami-agents \
+    etc/skel/.local/bin/yami-files \
+    etc/skel/.local/bin/yami-view \
+    etc/skel/.local/bin/yami-play \
+    etc/skel/.local/bin/yami-shot \
+    etc/skel/.local/share/applications/yami-files.desktop \
+    etc/skel/.local/share/fonts/yami/Tiny5.ttf \
+    etc/skel/.local/state/yami/wallpaper.png \
+    etc/skel/.local/share/yami/src/install.sh \
+    etc/skel/.local/share/dbus-1/services/org.freedesktop.impl.portal.desktop.yami.service \
+    etc/skel/.local/share/dbus-1/services/org.freedesktop.impl.portal.desktop.yamiagents.service \
+    etc/skel/.local/share/dbus-1/services/org.freedesktop.FileManager1.service \
+    usr/local/bin/e406-avvio \
+    usr/local/bin/e406-aggiorna \
+    usr/local/bin/niri \
+    usr/local/bin/niri-session \
+    usr/local/bin/xwayland-satellite \
+    usr/share/wayland-sessions/niri.desktop \
+    usr/local/share/xdg-desktop-portal/niri-portals.conf \
+    usr/share/doc/e406-yami/LICENSE \
+    etc/systemd/user/niri.service \
+    etc/systemd/user/niri-shutdown.target
 do
     esiste "$f"
 done
 
-contiene etc/skel/.config/foot/foot.ini 'font=JetBrains Mono:size=10'
-contiene etc/skel/.config/foot/foot.ini 'include=~/.config/foot/monokai-stone'
-contiene etc/skel/.config/foot/monokai-stone 'regular0=9a92b8'
-contiene etc/skel/.config/foot/monokai-stone 'bright0=a2a0ae'
-contiene etc/skel/.config/labwc/rc.xml 'command="e406-guida"'
-contiene etc/skel/.config/labwc/autostart 'wool-linux.png'
-contiene etc/skel/.config/labwc/menu.xml 'e406-installa'
-
-# 1d. Interfaccia: etichette di testo al posto delle icone di font esterni
-contiene etc/skel/.config/waybar/config '"format": "{title:.14}"'
-contiene etc/skel/.config/waybar/config '"tooltip-format": "{name}: {title}"'
-contiene etc/skel/.config/waybar/config '"sort-by-app-id": true'
-contiene etc/skel/.config/waybar/config '"format": "DIARIO"'
-contiene etc/skel/.config/waybar/config '"format-wifi": "WIFI"'
-contiene etc/skel/.config/waybar/config '"format": "BAT {capacity}%"'
-contiene etc/skel/.config/waybar/style.css 'font-family: "JetBrains Mono"'
-contiene etc/skel/.config/waybar/style.css '#network.disconnected, #network.disabled { background-color: #281733; color: #FFFACD; }'
-contiene etc/skel/.config/waybar/style.css '#battery.warning:not(.charging) { background-color: #FFCD1C; color: #000000; }'
-contiene etc/skel/.config/waybar/style.css '#battery.critical:not(.charging) { background-color: #FF0000; color: #000000;'
-contiene etc/skel/.config/mako/config 'font=JetBrains Mono 10'
-contiene etc/skel/.config/labwc/menu.xml 'id="client-menu"'
-contiene etc/skel/.config/labwc/menu.xml 'Spegni il computer'
-contiene etc/skel/.config/tofi/config_power_bottom 'Vuoi davvero uscire?'
-contiene etc/skel/.config/scripts/gammastep.sh 'CALDO'
-contiene etc/skel/.config/labwc/themerc-override 'menu.items.active.text.color: #000000'
-contiene etc/skel/.config/tofi/config 'selection-background = #FFFACD'
-contiene etc/skel/.config/tofi/config_power_bottom 'selection-background = #281733'
-contiene usr/local/share/e406-guida.txt 'LA BARRA IN BASSO'
-contiene usr/local/share/e406-guida.txt 'e406-tema scuro'
-
-# 1e. Tema scuro a richiesta: lo script deve portare le regole scure, e i
-# colori chiari devono restare scritti nei file (il chiaro e' il predefinito).
-contiene usr/local/bin/e406-tema 'e406-tema scuro: inizio'
-contiene usr/local/bin/e406-tema 'background-color: #281733'
-contiene usr/local/bin/e406-tema "menu.items.bg.color '#281733'"
-contiene usr/local/bin/e406-tema 'pics/wool-scuro.png'
-contiene usr/local/bin/e406-tema 'wool-linux-chiaro.png'
-
-# Un carattere non ASCII in questi file e' un glifo di un font che non c'e'
-# (o un accento scritto male): sulla barra diventa un quadratino.
-solo_ascii () {
-    fuori=$(unsquashfs -cat "$SQ" "$1" 2>/dev/null | LC_ALL=C tr -d '\000-\177' | wc -c | tr -d ' ')
-    [ "${fuori:-0}" -eq 0 ] || errore "$1 contiene caratteri non ASCII: glifi o accenti sbagliati"
-}
-for f in \
-    etc/skel/.config/waybar/config \
-    etc/skel/.config/waybar/style.css \
-    etc/skel/.config/mako/config \
-    etc/skel/.config/labwc/menu.xml \
-    etc/skel/.config/tofi/config \
-    etc/skel/.config/tofi/config_power \
-    etc/skel/.config/tofi/config_power_bottom \
-    etc/skel/.config/scripts/tofi-power.sh \
-    etc/skel/.config/scripts/gammastep.sh
-do
-    solo_ascii "$f"
-done
+contiene etc/profile.d/zz-niri.sh 'exec niri-session'
+contiene etc/systemd/user/niri.service 'ExecStart=/usr/local/bin/niri --session'
+contiene etc/profile.d/zz-niri.sh 'e406-avvio'
+contiene usr/local/bin/e406-avvio '/etc/skel'
+contiene etc/skel/.config/niri/config.kdl 'include optional=true "~/.config/yami/niri/yami.kdl"'
+contiene etc/skel/.config/niri/config.kdl 'spawn-at-startup "e406-guida"'
+contiene etc/skel/.config/niri/config.kdl 'swayidle'
+contiene etc/skel/.config/niri/config.kdl 'e406-sospendi'
+contiene etc/skel/.config/yami/niri/yami.kdl 'until yami-shell'
+contiene etc/skel/.config/yami/niri/binds.kdl 'layout "it"'
+contiene etc/skel/.config/yami/shell.json '"palette": "dusk"'
+contiene etc/skel/.config/yami/shell.json '"lite": true'
+contiene etc/skel/.config/yami/shell.json '"lang": "en"'
+contiene etc/skel/.config/yami/shell.json '"customBinds"'
+contiene etc/skel/.config/yami/shell.json 'Mod+Shift+G'
+contiene etc/skel/.config/yami/shell.json 'e406-guida'
+contiene etc/skel/.config/kitty/kitty.conf 'include yami.conf'
+contiene etc/skel/.config/environment.d/60-yami-path.conf '.local/bin'
+contiene etc/skel/.local/share/dbus-1/services/org.freedesktop.impl.portal.desktop.yami.service '.local/bin/yami-files'
+contiene usr/local/share/e406-guida.txt 'yami'
+contiene usr/local/share/e406-guida.txt 'Super + S'
+contiene usr/share/doc/e406-yami/LICENSE 'MIT License'
 
 # 2. Configurazioni di sistema e programmi che la ISO dichiara di avere
 for f in \
@@ -184,14 +165,19 @@ for f in \
     etc/sysctl.d/99-emmc.conf \
     etc/sysctl.d/20-quiet.conf \
     etc/systemd/zram-generator.conf \
+    etc/systemd/sleep.conf.d/60-e406.conf \
     etc/systemd/journald.conf.d/size.conf \
+    etc/default/earlyoom \
+    etc/default/keyboard \
+    usr/share/themes/adw-gtk3/gtk-3.0/gtk.css \
+    usr/share/themes/adw-gtk3-dark/gtk-3.0/gtk.css \
     etc/firefox-esr/policies/policies.json \
     usr/local/bin/e406-guida \
     usr/local/bin/e406-installa \
     usr/local/bin/e406-aggiorna \
+    usr/local/bin/e406-sospendi \
     usr/local/share/e406-guida.txt \
-    usr/bin/labwc \
-    usr/bin/foot \
+    usr/bin/kitty \
     usr/bin/calamares \
     usr/bin/unattended-upgrade \
     usr/bin/earlyoom \
@@ -208,6 +194,10 @@ contiene etc/apt/apt.conf.d/20auto-upgrades 'APT::Periodic::AutocleanInterval "7
 contiene etc/sysctl.d/99-zram.conf 'vm.page-cluster=0'
 contiene etc/sysctl.d/99-emmc.conf 'vm.dirty_ratio=10'
 contiene etc/sysctl.d/99-emmc.conf 'vm.dirty_background_ratio=5'
+contiene etc/default/keyboard 'XKBLAYOUT="it"'
+contiene etc/default/earlyoom 'yami-shell'
+contiene etc/default/earlyoom 'firefox-esr'
+contiene etc/systemd/sleep.conf.d/60-e406.conf 'MemorySleepMode=deep s2idle'
 
 # 1b. Firefox con 4 GB di RAM: due processi di contenuto, non otto
 contiene etc/firefox-esr/policies/policies.json '"dom.ipc.processCount": { "Value": 2'
@@ -250,7 +240,8 @@ peso=$(unsquashfs -cat "$SQ" var/cache/cracklib/cracklib_dict.pwd 2>/dev/null | 
 # 5. Servizi e timer che devono partire da soli
 for u in \
     NetworkManager.service \
-    tlp.service \
+    bluetooth.service \
+    power-profiles-daemon.service \
     earlyoom.service \
     fstrim.timer \
     systemd-timesyncd.service \
@@ -262,9 +253,14 @@ done
 
 # 6. Cose che devono restare fuori: quella di apt la crea solo la live all'avvio
 non_esiste etc/apt/apt.conf.d/99-e406-orologio
-non_esiste etc/skel/.config/waybar/modules
-non_esiste etc/skel/.config/waybar/config_top
-non_esiste etc/skel/.config/waybar/style_top.css
+non_esiste etc/skel/.config/labwc
+non_esiste etc/skel/.config/waybar
+non_esiste etc/skel/.config/mako
+non_esiste etc/skel/.cache
+non_esiste etc/skel/.cargo
+non_esiste etc/skel/.rustup
+non_esiste usr/local/bin/e406-tema
+non_esiste usr/sbin/tlp
 
 if [ "$errori" -ne 0 ]; then
     echo "Verifica ISO: $errori errori"
