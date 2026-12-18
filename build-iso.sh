@@ -379,6 +379,11 @@ cd "$SRC"
 # --no-fork: niente yami-niri (un fork di niri per i giochi: qui non serve e
 # allungherebbe la build).
 # --no-count: nessuna richiesta anonima durante la build.
+# greetd appena installato crea il link display-manager.service: l'installatore
+# di yami lo scambierebbe per un altro display manager e salterebbe il modulo
+# login. Lo togliamo durante l'installazione e lo rifacciamo dopo.
+rm -f /etc/systemd/system/display-manager.service
+
 bash install.sh --yes --full --no-count --no-anim \
     --lang en --palette dusk --look matte --theme dark --font sans \
     --restyle "gtk qt cursor kitty fastfetch btop firefox" \
@@ -486,6 +491,7 @@ Conflicts=getty@tty1.service
 ExecStartPre=/usr/local/bin/e406-login-utente
 EOF_GREETD
 systemctl enable greetd.service >/dev/null 2>&1 || true
+ln -sf /usr/lib/systemd/system/greetd.service /etc/systemd/system/display-manager.service
 mkdir -p /etc/systemd/system/graphical.target.wants
 ln -sf /usr/lib/systemd/system/greetd.service /etc/systemd/system/graphical.target.wants/greetd.service
 
