@@ -146,7 +146,7 @@ Aspetto: niri con la shell yami (https://github.com/Trendorin/yami),
 leggera (circa 15 MB di memoria) e in pixel art. L'interfaccia di yami e'
 in inglese: l'italiano non c'e' ancora. Tutto si cambia da Impostazioni.
 
-SCORCIATOIE (Super = tasto Windows)
+SCORCIATOIE DI DEFAULT (Super = tasto Windows)
   Super + Spazio o D    Cerca e apri un programma
   Super + T             Terminale (kitty)
   Super + S             Impostazioni di yami (colori, barra, finestre...)
@@ -154,17 +154,23 @@ SCORCIATOIE (Super = tasto Windows)
   Super + V             Appunti
   Super + A             Centro di controllo (audio, rete, bluetooth)
   Super + Tab           Panoramica delle finestre e delle aree
-  Super + Q             Chiudi la finestra
+  Super + Q o Alt+F4    Chiudi la finestra
+  Super + N             Riduci a icona
   Super + F             Ingrandisci;  Super + Shift + F  schermo intero
   Super + G             Finestra flottante o affiancata
+  Super + Shift + Spazio  Modalita' tavolo / sequenza
+  Super + B             Nascondi la barra
   Super + frecce o HJKL Sposta il fuoco; con Ctrl sposti la finestra
-  Super + 1-9           Cambia area di lavoro
+  Super + 1-9           Cambia area di lavoro; con Shift ci sposti la finestra
+  Alt + Tab             Finestre recenti
   Super + Escape        Blocca lo schermo
   Super + Shift + E     Spegni, riavvia, sospendi
   Stamp (PrtSc)         Schermata (area, finestra o schermo)
   Super + Shift + S     Schermata (seconda scorciatoia)
   Super + Shift + /     Tutti i tasti
-  Super + Shift + G     Questa guida
+  Alt + Shift           Cambia lingua della tastiera
+
+Questa guida si apre da sola a ogni accesso.
 
 LA BARRA
   In alto: aree di lavoro, finestre aperte, orologio, rete, batteria,
@@ -426,16 +432,15 @@ EOF_TARGET
 # (4 GB di RAM), si spegne dalle impostazioni di yami.
 "$SKEL/.local/bin/yami-shell" config set lite true
 
-# Super + Shift + G apre la guida rapida, che si apre anche a ogni accesso
+# La guida rapida si apre a ogni accesso
 cat >> "$SKEL/.config/niri/config.kdl" <<'EOF_KDL'
 
-// e406: guida rapida a ogni avvio e con Super + Shift + G
+// e406: guida rapida a ogni avvio
 spawn-at-startup "e406-guida"
 // e406: a batteria, dopo 20 minuti di inattivita' sospende; yami blocca lo
 // schermo prima di ogni sospensione e lo blocca/spegne da solo dopo 10/15 min
 spawn-at-startup "swayidle" "-w" "timeout" "1200" "e406-sospendi"
 EOF_KDL
-"$SKEL/.local/bin/yami-shell" config set customBinds '[{"key":"Mod+Shift+G","cmd":"e406-guida"}]'
 "$SKEL/.local/bin/yami-shell" niri write
 
 # Niente prima configurazione al primo accesso e niente residui della build
@@ -460,7 +465,8 @@ controlla "$SKEL/.config/yami/niri/binds.kdl" 'layout "it"'
 [ -f /usr/share/themes/adw-gtk3-dark/gtk-3.0/gtk.css ] || { echo "Manca il tema adw-gtk3-dark"; exit 1; }
 controlla "$SKEL/.config/yami/shell.json" '"palette": "dusk"'
 controlla "$SKEL/.config/yami/shell.json" '"lite": true'
-controlla "$SKEL/.config/yami/shell.json" 'e406-guida'
+! grep -qF 'Mod+Shift+G' "$SKEL/.config/yami/shell.json" || { echo "Trovata una scorciatoia personalizzata in shell.json"; exit 1; }
+! grep -qF 'e406-guida' "$SKEL/.config/yami/shell.json" || { echo "Trovata una scorciatoia personalizzata in shell.json"; exit 1; }
 controlla "$SKEL/.config/kitty/kitty.conf" 'include yami.conf'
 controlla "$SKEL/.config/environment.d/60-yami-path.conf" '.local/bin'
 controlla "$SKEL/.local/share/dbus-1/services/org.freedesktop.impl.portal.desktop.yami.service" "$SKEL/.local/bin/yami-files"

@@ -2,7 +2,7 @@
 
 Script che genera una ISO Debian 13 "trixie" per Asus E406SA (Celeron N3060, 4 GB di RAM, eMMC da 32 GB): niri con la shell **yami** di [Trendorin](https://github.com/Trendorin/yami) al posto della rice LabWC di Riccardo Palombo, Firefox ESR, zram.
 
-> **Stato:** lo script di build e la verifica statica sono aggiornati; la ISO con yami non e' ancora stata compilata e provata sul portatile.
+> **Stato:** la ISO con yami e' stata compilata da GitHub Actions e supera verifica statica e avvio live in QEMU; non e' ancora stata provata sul portatile.
 
 ## Scaricare la ISO
 
@@ -17,13 +17,13 @@ Le ISO pubblicate sono nella pagina [Releases](https://github.com/GandoraX-G/e40
 
 La ISO viene ricompilata anche da sola il primo giorno di ogni mese: i pacchetti dentro l'immagine non invecchiano e la Release v0.1 riceve la ISO nuova.
 
-La compilazione dura piu' di prima (circa 40 minuti): i binari di yami sono quelli firmati della Release, ma Debian 13 non ha ancora niri 26.04 ne' xwayland-satellite, quindi l'installatore di yami li compila una volta durante la build.
+La compilazione dura circa 15 minuti: i binari di yami sono quelli firmati della Release, ma Debian 13 non ha ancora niri 26.04 ne' xwayland-satellite, quindi l'installatore di yami li compila una volta durante la build.
 
 ## Cosa controlla la build
 
 La compilazione si ferma, invece di pubblicare una ISO difettosa, se:
 
-- **yami non e' stato installato bene**: l'hook di build controlla che niri 26.04, niri-session, xwayland-satellite, kitty, yami-shell e i moduli siano presenti, che il tema `adw-gtk3` sia installato, che la configurazione di niri includa `~/.config/yami/niri/yami.kdl`, che palette (`dusk`), modalita' leggera, guida e scorciatoia `Super + Shift + G` siano nelle impostazioni, che la tastiera sia italiana in `binds.kdl` e che i servizi D-Bus dei portal puntino ai binari di yami.
+- **yami non e' stato installato bene**: l'hook di build controlla che niri 26.04, niri-session, xwayland-satellite, kitty, yami-shell e i moduli siano presenti, che il tema `adw-gtk3` sia installato, che la configurazione di niri includa `~/.config/yami/niri/yami.kdl`, che palette (`dusk`) e modalita' leggera siano nelle impostazioni, che la guida rapida parta all'avvio, che non ci siano scorciatoie personalizzate (restano quelle di default di yami), che la tastiera sia italiana in `binds.kdl` e che i servizi D-Bus dei portal puntino ai binari di yami.
 - **nell'immagine manca qualcosa**: `verify-iso.sh` apre il `filesystem.squashfs` appena creato e controlla il desktop yami in `/etc/skel` (shell, moduli, impostazioni, font, niri e xwayland-satellite in `/usr/local/bin`), le configurazioni di apt, zram, Firefox e journald, i programmi attesi, il dizionario delle password, i servizi e i timer abilitati e i sorgenti con la suite di sicurezza. Controlla anche il contrario: che i residui della vecchia rice (labwc, waybar, mako, e406-tema) e le cache della build (`.cache`, `.cargo`, `.rustup`) non siano finiti nell'immagine.
 
 ## Requisiti per generarla in locale
@@ -114,6 +114,8 @@ Copia i programmi di yami in `~/.local/bin`, font, file `.desktop`, portal e ser
 
 ## Comandi
 
+Scorciatoie predefinite di yami (nessuna modifica):
+
 | Tasti | Azione |
 |---|---|
 | Super + Spazio o Super + D | Lanciatore |
@@ -123,15 +125,22 @@ Copia i programmi di yami in `~/.local/bin`, font, file `.desktop`, portal e ser
 | Super + V | Appunti |
 | Super + A | Centro di controllo (audio, rete, bluetooth) |
 | Super + Tab | Panoramica delle finestre e delle aree |
-| Super + Q | Chiudi la finestra |
+| Super + Q o Alt+F4 | Chiudi la finestra |
+| Super + N | Riduci a icona |
 | Super + F / Super + Shift + F | Ingrandisci / schermo intero |
+| Super + G | Finestra flottante o affiancata |
+| Super + Shift + Spazio | Modalita' tavolo / sequenza |
+| Super + B | Nascondi la barra |
 | Super + frecce o HJKL | Sposta il fuoco (con Ctrl sposti la finestra) |
-| Super + 1-9 | Cambia area di lavoro |
+| Super + 1-9 / Super + Shift + 1-9 | Cambia area di lavoro / ci sposta la finestra |
+| Alt + Tab | Finestre recenti |
 | Super + Escape | Blocca lo schermo |
-| Super + Shift + E | Menu di spegnimento |
+| Super + Shift + E o Ctrl+Alt+Canc | Menu di spegnimento |
 | Stamp (PrtSc) / Super + Shift + S | Schermata (area, finestra o schermo, con modifiche) |
 | Super + Shift + / | Elenco di tutti i tasti |
-| Super + Shift + G | Guida rapida (si apre anche a ogni avvio) |
+| Alt + Shift | Cambia lingua della tastiera |
+
+La guida rapida si apre a ogni accesso.
 
 ## Crediti
 

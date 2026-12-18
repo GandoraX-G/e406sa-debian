@@ -56,6 +56,11 @@ contiene () {
         || errore "$1 non contiene \"$2\""
 }
 
+non_contiene () {
+    unsquashfs -cat "$SQ" "$1" 2>/dev/null | grep -qF -- "$2" \
+        && errore "$1 non dovrebbe contenere \"$2\"" || true
+}
+
 # Alcuni percorsi esistono in due varianti: con usrmerge /lib è un collegamento a
 # usr/lib, quindi un file scritto in lib/... finisce in usr/lib/...
 esiste_almeno_uno () {
@@ -146,14 +151,14 @@ contiene etc/skel/.config/yami/niri/binds.kdl 'layout "it"'
 contiene etc/skel/.config/yami/shell.json '"palette": "dusk"'
 contiene etc/skel/.config/yami/shell.json '"lite": true'
 contiene etc/skel/.config/yami/shell.json '"lang": "en"'
-contiene etc/skel/.config/yami/shell.json '"customBinds"'
-contiene etc/skel/.config/yami/shell.json 'Mod+Shift+G'
-contiene etc/skel/.config/yami/shell.json 'e406-guida'
+non_contiene etc/skel/.config/yami/shell.json 'Mod+Shift+G'
+non_contiene etc/skel/.config/yami/shell.json 'e406-guida'
 contiene etc/skel/.config/kitty/kitty.conf 'include yami.conf'
 contiene etc/skel/.config/environment.d/60-yami-path.conf '.local/bin'
 contiene etc/skel/.local/share/dbus-1/services/org.freedesktop.impl.portal.desktop.yami.service '.local/bin/yami-files'
 contiene usr/local/share/e406-guida.txt 'yami'
 contiene usr/local/share/e406-guida.txt 'Super + S'
+non_contiene usr/local/share/e406-guida.txt 'Super + Shift + G'
 contiene usr/share/doc/e406-yami/LICENSE 'MIT License'
 
 # 2. Configurazioni di sistema e programmi che la ISO dichiara di avere
