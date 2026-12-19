@@ -99,6 +99,16 @@ unita_abilitata () {
         END { exit !trovato }' || errore "unità $1 non abilitata"
 }
 
+collegato_a () {
+    printf '%s\n' "$LISTA" | awk -v p="squashfs-root/$1" -v t="$2" '
+        {
+            for (i = 1; i <= NF; i++) {
+                if ($i == p && $(i + 1) == "->" && index($(i + 2), t)) { trovato = 1; exit }
+            }
+        }
+        END { exit !trovato }' || errore "$1 non punta a $2"
+}
+
 # 1. Il desktop yami e' finito in /etc/skel, quindi nel profilo dell'utente
 # installato: niri, la shell e i moduli stanno nella home.
 for f in \
@@ -134,6 +144,7 @@ for f in \
     usr/local/share/yami-greet/fonts/Tiny5.ttf \
     usr/local/bin/e406-login-utente \
     etc/greetd/config.toml \
+    etc/systemd/system/display-manager.service \
     etc/systemd/system/greetd.service.d/10-e406.conf \
     etc/systemd/system/getty@tty1.service.d/10-e406.conf \
     usr/share/wayland-sessions/niri.desktop \
@@ -154,9 +165,11 @@ contiene etc/greetd/config.toml 'greet-session'
 contiene etc/greetd/config.toml 'vt = 1'
 non_contiene etc/greetd/config.toml 'vt = 7'
 contiene etc/systemd/system/greetd.service.d/10-e406.conf 'ConditionPathExists=!/run/live/medium'
+contiene etc/systemd/system/greetd.service.d/10-e406.conf 'Conflicts='
+non_contiene etc/systemd/system/greetd.service.d/10-e406.conf 'Conflicts=getty'
 contiene etc/systemd/system/greetd.service.d/10-e406.conf 'ExecStartPre=/usr/local/bin/e406-login-utente'
-non_contiene etc/systemd/system/greetd.service.d/10-e406.conf 'Conflicts='
 non_contiene etc/systemd/system/greetd.service.d/10-e406.conf 'After=getty@tty1'
+collegato_a etc/systemd/system/display-manager.service lib/systemd/system/greetd.service
 contiene etc/systemd/system/getty@tty1.service.d/10-e406.conf 'ConditionPathExists=/run/live/medium'
 contiene usr/local/bin/e406-login-utente '/var/lib/yami-greet/look'
 contiene usr/local/bin/e406-avvio '/etc/skel'
@@ -265,7 +278,6 @@ peso=$(unsquashfs -cat "$SQ" var/cache/cracklib/cracklib_dict.pwd 2>/dev/null | 
 
 # 5. Servizi e timer che devono partire da soli
 for u in \
-    greetd.service \
     NetworkManager.service \
     bluetooth.service \
     power-profiles-daemon.service \

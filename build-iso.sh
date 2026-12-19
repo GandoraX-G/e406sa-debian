@@ -15,9 +15,7 @@ lb config \
   --archive-areas "main contrib non-free non-free-firmware" \
   --apt-recommends false \
   --apt-indices false \
-  --debian-installer none \
   --memtest none \
-  --compression xz \
   --binary-images iso-hybrid \
   --bootappend-live "boot=live components quiet loglevel=3 mem_sleep_default=deep locales=it_IT.UTF-8 keyboard-layouts=it timezone=Europe/Rome"
 
@@ -48,7 +46,6 @@ xdg-utils xdg-desktop-portal xdg-desktop-portal-gnome xdg-desktop-portal-gtk
 qt6ct
 udisks2 gvfs gvfs-backends gvfs-fuse ffmpegthumbnailer libarchive-tools
 libmpv2 zbar-tools
-libxkbcommon0 libpam0g fonts-noto-core
 nano yad bash-completion procps earlyoom swayidle greetd
 gsettings-desktop-schemas dconf-gsettings-backend libglib2.0-bin
 calamares calamares-settings-debian qt6-wayland squashfs-tools libxml2-utils
@@ -488,30 +485,30 @@ chmod 755 /usr/local/bin/e406-login-utente
 
 # Sul tty1 di un sistema installato greetd sostituisce il login testuale;
 # nella live (dove c'e' /run/live/medium) greetd resta spento e la grafica
-# parte da /etc/profile.d/zz-niri.sh come prima.
+# parte da /etc/profile.d/zz-niri.sh come prima. La unit di Debian di greetd
+# ha Conflicts=getty@tty1.service: systemd valuta i Conflicts prima delle
+# condizioni, quindi anche nella live fermerebbe getty@tty1 e lascerebbe lo
+# schermo nero. La riga Conflicts= vuota annulla quella della unit.
 mkdir -p /etc/systemd/system/greetd.service.d
 cat > /etc/systemd/system/greetd.service.d/10-e406.conf <<'EOF_GREETD'
 [Unit]
 ConditionPathExists=!/run/live/medium
+Conflicts=
 
 [Service]
 ExecStartPre=/usr/local/bin/e406-login-utente
 EOF_GREETD
-# Nella live il tty1 deve restare al login automatico di live-config, che
-# avvia zz-niri.sh; nel sistema installato greetd usa lo stesso tty1. Un
-# Conflicts= in greetd fermerebbe getty@tty1 anche quando greetd viene
-# saltato dalla condizione (systemd calcola Conflicts prima delle condizioni),
-# lasciando lo schermo nero nella live. Percio' e' getty@tty1 a partire solo
-# nella live.
+# Nella live il tty1 resta al login automatico di live-config, che avvia
+# zz-niri.sh: getty@tty1 parte solo quando c'e' /run/live/medium.
 mkdir -p /etc/systemd/system/getty@tty1.service.d
 cat > /etc/systemd/system/getty@tty1.service.d/10-e406.conf <<'EOF_GETTY'
 [Unit]
 ConditionPathExists=/run/live/medium
 EOF_GETTY
-systemctl enable greetd.service >/dev/null 2>&1 || true
-ln -sf /usr/lib/systemd/system/greetd.service /etc/systemd/system/display-manager.service
-mkdir -p /etc/systemd/system/graphical.target.wants
-ln -sf /usr/lib/systemd/system/greetd.service /etc/systemd/system/graphical.target.wants/greetd.service
+# La unit di greetd ha solo Alias=display-manager.service: systemctl enable
+# crea l'alias, che graphical.target avvia da solo.
+systemctl enable greetd.service
+[ /etc/systemd/system/display-manager.service -ef /usr/lib/systemd/system/greetd.service ] || { echo "greetd non abilitato"; exit 1; }
 
 # Niente prima configurazione al primo accesso e niente residui della build
 rm -f "$SKEL/.local/state/yami/first-run"
@@ -546,7 +543,6 @@ controlla "$SKEL/.local/share/dbus-1/services/org.freedesktop.impl.portal.deskto
 controlla /etc/greetd/config.toml 'greet-session'
 controlla /etc/greetd/config.toml 'vt = 1'
 [ -f /usr/local/bin/e406-login-utente ] || { echo "Manca e406-login-utente"; exit 1; }
-[ -L /etc/systemd/system/graphical.target.wants/greetd.service ] || { echo "greetd non abilitato"; exit 1; }
 echo "yami installato in /etc/skel: niri $(niri --version | awk '{print $2}')"
 EOF
 chmod +x config/hooks/normal/0200-yami.hook.chroot
@@ -575,9 +571,6 @@ systemctl enable earlyoom.service
 cat > /etc/default/earlyoom <<'EOF_OOM'
 EARLYOOM_ARGS="-r 3600 --ignore '^(init|systemd|systemd-logind|dbus-daemon|sshd|Xorg|X|login|niri|yami-shell|yami-agents)$' --avoid '^(NetworkManager|bluetoothd|pipewire|wireplumber)$' --prefer '^(firefox-esr|firefox|Web Content|Isolated Web Co|RDD Process|Socket Process|Utility Process|kitty|yami-play|mpv|yami-files|yami-view)$'"
 EOF_OOM
-grep -q 'yami-shell' /etc/default/earlyoom || {
-    echo "Configurazione earlyoom mancante"; exit 1
-}
 # Rete, Bluetooth e profili di alimentazione: yami li usa per Wi-Fi, menu di
 # rete, cuffie e profilo energia. TLP non c'e': su Debian va in conflitto con
 # power-profiles-daemon, che e' quello che yami comanda.
