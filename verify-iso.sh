@@ -156,7 +156,8 @@ do
     esiste "$f"
 done
 
-contiene etc/profile.d/zz-niri.sh 'exec niri-session'
+contiene etc/profile.d/zz-niri.sh '/run/live/medium'
+contiene etc/profile.d/zz-niri.sh 'exec niri-session -l'
 contiene etc/systemd/user/niri.service 'ExecStart=/usr/local/bin/niri --session'
 contiene etc/profile.d/zz-niri.sh 'e406-avvio'
 contiene etc/skel/.config/systemd/user/niri.service.d/60-yami-path.conf 'e406-avvio'
@@ -228,8 +229,9 @@ contiene etc/apt/apt.conf.d/50unattended-upgrades 'Unattended-Upgrade::Remove-Un
 contiene etc/apt/apt.conf.d/50unattended-upgrades 'codename=trixie-security'
 contiene etc/apt/apt.conf.d/20auto-upgrades 'APT::Periodic::Unattended-Upgrade "1";'
 contiene etc/apt/apt.conf.d/20auto-upgrades 'APT::Periodic::AutocleanInterval "7";'
-contiene etc/apt/sources.list 'deb.debian.org/debian trixie main'
-contiene etc/apt/sources.list 'trixie-updates'
+contiene etc/apt/sources.list 'deb http://deb.debian.org/debian/ trixie main'
+contiene etc/apt/sources.list 'deb http://deb.debian.org/debian/ trixie-updates main'
+contiene etc/apt/sources.list 'deb http://security.debian.org/debian-security/ trixie-security main'
 contiene etc/sysctl.d/99-zram.conf 'vm.page-cluster=0'
 contiene etc/sysctl.d/99-emmc.conf 'vm.dirty_ratio=10'
 contiene etc/sysctl.d/99-emmc.conf 'vm.dirty_background_ratio=5'

@@ -15,6 +15,9 @@ lb config \
   --archive-areas "main contrib non-free non-free-firmware" \
   --apt-recommends false \
   --apt-indices false \
+  --apt-source-archives false \
+  --mirror-binary "http://deb.debian.org/debian/" \
+  --mirror-binary-security "http://security.debian.org/debian-security/" \
   --memtest none \
   --binary-images iso-hybrid \
   --bootappend-live "boot=live components quiet loglevel=3 mem_sleep_default=deep locales=it_IT.UTF-8 keyboard-layouts=it timezone=Europe/Rome"
@@ -73,14 +76,9 @@ cat > $INC/etc/apt/apt.conf.d/99e406 <<'EOF'
 APT::Install-Recommends "false";
 EOF
 
-# Repository Debian predefiniti: il sistema installato deve poter fare
-# "apt update" e "apt upgrade" normali, non solo gli aggiornamenti di
-# sicurezza. live-build li crea gia', ma li scriviamo qui per essere certi.
-cat > $INC/etc/apt/sources.list <<'EOF'
-deb http://deb.debian.org/debian trixie main contrib non-free non-free-firmware
-deb http://deb.debian.org/debian trixie-updates main contrib non-free non-free-firmware
-deb http://security.debian.org/debian-security trixie-security main contrib non-free non-free-firmware
-EOF
+# /etc/apt/sources.list lo scrive live-build con i mirror predefiniti di
+# Debian (--mirror-binary e --mirror-binary-security): trixie, trixie-updates
+# e trixie-security, senza sorgenti (--apt-source-archives false).
 
 # Aggiornamenti di sicurezza automatici: solo la suite trixie-security, nessun
 # riavvio automatico (lo decide l'utente) e pulizia di dipendenze e kernel
@@ -233,11 +231,14 @@ install -m 755 ../e406-aggiorna.sh $INC/usr/local/bin/e406-aggiorna
 # Avvio della sessione niri dal primo terminale solo nella live (nel sistema
 # installato greetd mostra lo schermo di login e avvia niri da solo). Prima
 # di entrare, e406-avvio corregge i percorsi di /etc/skel copiati nella home.
+# niri-session -l: /etc/profile e' gia' stato letto da questa shell di login;
+# senza -l niri-session riaprirebbe una shell di login e questo file
+# rilancerebbe niri-session all'infinito.
 cat > $INC/etc/profile.d/zz-niri.sh <<'EOF'
-if [ -z "${WAYLAND_DISPLAY:-}" ] && [ "$(tty)" = "/dev/tty1" ]; then
+if [ -z "${WAYLAND_DISPLAY:-}" ] && [ -d /run/live/medium ] && [ "$(tty)" = "/dev/tty1" ]; then
     case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) PATH="$HOME/.local/bin:$PATH"; export PATH ;; esac
     e406-avvio
-    exec niri-session
+    exec niri-session -l
 fi
 EOF
 
@@ -485,10 +486,9 @@ chmod 755 /usr/local/bin/e406-login-utente
 
 # Sul tty1 di un sistema installato greetd sostituisce il login testuale;
 # nella live (dove c'e' /run/live/medium) greetd resta spento e la grafica
-# parte da /etc/profile.d/zz-niri.sh come prima. La unit di Debian di greetd
-# ha Conflicts=getty@tty1.service: systemd valuta i Conflicts prima delle
-# condizioni, quindi anche nella live fermerebbe getty@tty1 e lascerebbe lo
-# schermo nero. La riga Conflicts= vuota annulla quella della unit.
+# parte da /etc/profile.d/zz-niri.sh come prima. Systemd valuta i Conflicts
+# prima delle condizioni: azzeriamo quelli della unit di greetd (verso
+# getty@tty7) cosi' non ferma nessun getty quando viene saltato.
 mkdir -p /etc/systemd/system/greetd.service.d
 cat > /etc/systemd/system/greetd.service.d/10-e406.conf <<'EOF_GREETD'
 [Unit]
